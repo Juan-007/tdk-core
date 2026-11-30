@@ -798,7 +798,10 @@ getValuePS();
             async registerAllEvents(events) {
                 for (const event of events) {
                     try { await this._call("register", { event: event, id: "events." + (this.eventIndex++) }); }
-                    catch (e) { logMsg("Failed to register event " + event + ": " + e); }
+                    catch (e) {
+                        logMsg("Failed to register event " + event + ": " + e);
+                        if (event === "onProgress") throw e;
+                    }
                 }
             }
 
