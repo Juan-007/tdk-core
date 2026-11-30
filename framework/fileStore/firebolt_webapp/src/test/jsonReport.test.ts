@@ -131,7 +131,7 @@ describe('JSON report', () => {
     });
   });
 
-  it('keeps id/title/summary/stats/suites for FCS/Mocha-style compatibility', () => {
+  it('keeps id/title/summary/stats/suites for firebolt_framework/Mocha-style compatibility', () => {
     expect(json).toMatchObject({
       id: 'r1',
       title: report.title,

@@ -123,7 +123,7 @@ export function App() {
       <Header
         firebolt={fireboltState}
         fireboltError={fireboltError}
-        fcs={pubSubState}
+        firebolt_framework={pubSubState}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
       />
@@ -183,13 +183,13 @@ function errorReason(err: unknown): string {
 function Header({
   firebolt,
   fireboltError,
-  fcs,
+  firebolt_framework,
   theme,
   onToggleTheme
 }: {
   firebolt: ConnectionState;
   fireboltError: string;
-  fcs: ConnectionState;
+  firebolt_framework: ConnectionState;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
 }) {
@@ -218,8 +218,8 @@ function Header({
         />
         {!runtimeConfig.standalone && (
           <StatusPill
-            label={`Firebolt_Certification_Framework  ${pretty(fcs)}`}
-            status={fcs === 'connected' ? 'ok' : fcs === 'connecting' ? 'warn' : 'bad'}
+            label={`Firebolt_Certification_Framework  ${pretty(firebolt_framework)}`}
+            status={firebolt_framework === 'connected' ? 'ok' : firebolt_framework === 'connecting' ? 'warn' : 'bad'}
           />
         )}
         {!runtimeConfig.standalone && (

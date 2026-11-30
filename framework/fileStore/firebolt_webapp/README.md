@@ -55,7 +55,7 @@ Only the built static files in `dist/` run on the device. Node.js, npm and Pytho
 | `vite` | 6.4.3 | dev | Dev server and bundler |
 | `@preact/preset-vite` | 2.10.6 | dev | Preact integration for Vite |
 | `typescript` | 7.0.2 | dev | Type checking |
-| `vitest` | 2.1.9 | dev | Unit tests |
+| `vitest` | 3.2.4 | dev | Unit tests |
 
 ---
 

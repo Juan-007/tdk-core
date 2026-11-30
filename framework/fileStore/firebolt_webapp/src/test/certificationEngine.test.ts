@@ -333,7 +333,7 @@ describe('runSuite module scope', () => {
   });
 });
 
-describe('direct invoke of an event method (APIs / FCS callMethod)', () => {
+describe('direct invoke of an event method (APIs / firebolt_framework callMethod)', () => {
   it('validates the reply as a subscription reply (null), not against the notification schema', async () => {
     const { validateSubscriptionReply } = await import('../core/CertificationEngine');
     expect(validateSubscriptionReply(null)).toEqual({ valid: true, errors: [] });
