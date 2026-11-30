@@ -1630,9 +1630,7 @@ getValuePS();
                     .catch((e) => { aampPlayValidationPending = false; errorFlag = 1; logMsg("[ERROR]: changeurl tune failed: " + e); });
                 return;
             }
-            videoEl.src = videoURL;
-            videoEl.load();
-            videoEl.play().catch((e) => logMsg("[WARN]: changeurl play failed: " + e));
+            load(true);
         }
 
         async function changeAudio() {
