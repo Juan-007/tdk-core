@@ -1865,6 +1865,7 @@ getValuePS();
                 logMsg("Available Audio tracks: " + JSON.stringify(audioTracks));
                 logMsg("length " + len);
                 if (!len) {
+                    eventFlowFlag = 0;
                     logMsg("Available Audio Tracks List is empty");
                     return;
                 }
