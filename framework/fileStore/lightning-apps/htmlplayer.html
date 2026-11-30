@@ -1620,9 +1620,14 @@ getValuePS();
             expectedEvents = ["play"];
             logMsg("Expected Event: " + expectedEvents);
             if (isAAMP) {
+                aampPlayRequestTs = Date.now();
+                aampPlayObservedTs = 0;
+                aampPlayStartPos = 0;
+                aampResumeFailed = false;
+                aampPlayValidationPending = true;
                 window.aampPlayer.tune(videoURL, true)
                     .then(() => logMsg("AAMP retuned to secondary URL"))
-                    .catch((e) => { errorFlag = 1; logMsg("[ERROR]: changeurl tune failed: " + e); });
+                    .catch((e) => { aampPlayValidationPending = false; errorFlag = 1; logMsg("[ERROR]: changeurl tune failed: " + e); });
                 return;
             }
             videoEl.src = videoURL;
