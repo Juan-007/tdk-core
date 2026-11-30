@@ -1761,6 +1761,7 @@ getValuePS();
                 logMsg("Available Video Tracks " + JSON.stringify(availableVideoTrack));
                 if (!availableVideoTrack.length) {
                     SetVideoTrackFlag = 0;
+                    eventFlowFlag = 0;
                     logMsg("Available Video Tracks List is empty");
                     return;
                 }
@@ -1772,6 +1773,7 @@ getValuePS();
                 updatePosValidationInfo(1);
             } catch (e) {
                 SetVideoTrackFlag = 0;
+                eventFlowFlag = 0;
                 logMsg("[ERROR]: setvideotrack failed: " + e);
             }
         }
