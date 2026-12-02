@@ -93,6 +93,7 @@ SKIP_PACKAGES="FALSE"
 INSTALLED_VULKAN_HEADERS="FALSE"
 vkmark_compiled="FALSE"
 vkcube_compiled="FALSE"
+FIREBOLT_NATIVE_ARTIFACT=""
 
 platform_arg=false
 for arg in "$@"
@@ -122,6 +123,14 @@ fi
 
 config=configure.txt
 . $config
+
+FIREBOLT_NATIVE_OPTIONS_VAR="CONFIGURE_OPTIONS_${DEVICE_TYPE}"
+FIREBOLT_NATIVE_OPTIONS="${!FIREBOLT_NATIVE_OPTIONS_VAR} ${DISTRO_CONFIGURE} ${CONFIGURE_OPTIONS_COMPONENTS}"
+if [[ " ${FIREBOLT_NATIVE_OPTIONS} " == *" --enable-firebolt-native "* ]]; then
+    ENABLE_FIREBOLT_NATIVE="TRUE"
+else
+    ENABLE_FIREBOLT_NATIVE="FALSE"
+fi
 
 for arg in "$@"; do
     if [ "$arg" == "--npvs-package" ]; then
@@ -1354,6 +1363,7 @@ install_vulkan_headers() {
     case "$VULKAN_VERSION" in
 	"1.4.303")
 	      vulkan_header_srcrev="6a74a7d65cafa19e38ec116651436cce6efd5b2e"
+	      VULKAN_VOLK_REQUIRED="true"
 	      ;;
 	"1.4.341")
 	      vulkan_header_srcrev="b5c8f996196ba4aa6d8f97e52b5d3b6e70f7e4e2"
@@ -1926,6 +1936,9 @@ compile_tdkv()
         CONF_OPTIONS=" --enable-npvsPackage --enable-tdkgraphics --enable-graphicstestapps"
 	echo "NPVS Package compilation enabled"
     fi
+    if [[ "$ENABLE_FIREBOLT_NATIVE" == "TRUE" && $CONF_OPTIONS != *"enable-firebolt-native"* ]];then
+        CONF_OPTIONS="$CONF_OPTIONS --enable-firebolt-native"
+    fi
     if [[ $CONF_OPTIONS == *"enable-powermgrhal"* ]] || [[ $CONF_OPTIONS == *"enable-rdkfwupdater"* ]];then
 	get_component_versions
     fi
@@ -2005,6 +2018,235 @@ compile_tdkv()
     cd ../
 }
 
+build_firebolt_native()
+{
+    if [[ "$ENABLE_FIREBOLT_NATIVE" != "TRUE" ]]; then
+        return 0
+    fi
+
+    # compile_tdkv already built Firebolt_Native/firebolt-native through the
+    # autotools build (Firebolt_Native/Makefile.am); collect the binary here.
+    local firebolt_dir="${TDK_SOURCE_DIR}/Firebolt_Native"
+    local built_binary="${firebolt_dir}/firebolt-native"
+    local artifact_dir="${ROOT_DIR}/.firebolt-native-artifact"
+
+    # With libtool the program can be a wrapper script; the real ELF is in .libs.
+    if [[ -f "${firebolt_dir}/.libs/firebolt-native" ]]; then
+        built_binary="${firebolt_dir}/.libs/firebolt-native"
+    fi
+    if [[ ! -f "${built_binary}" ]]; then
+        echo "ERROR: Firebolt Native build did not produce ${built_binary}" >&2
+        return 1
+    fi
+
+    mkdir -p "${artifact_dir}" || {
+        echo "ERROR: could not create Firebolt Native artifact directory ${artifact_dir}" >&2
+        return 1
+    }
+    FIREBOLT_NATIVE_ARTIFACT="${artifact_dir}/firebolt-native"
+    if ! cp -p "${built_binary}" "${FIREBOLT_NATIVE_ARTIFACT}"; then
+        echo "ERROR: could not save the Firebolt Native build artifact." >&2
+        return 1
+    fi
+    echo "Firebolt Native build complete: ${FIREBOLT_NATIVE_ARTIFACT}"
+}
+
+# GoogleTest and the Firebolt public headers must be in the sysroot before
+# compile_tdkv builds Firebolt_Native; install whichever is missing.
+prepare_firebolt_native_deps()
+{
+    if [[ "$ENABLE_FIREBOLT_NATIVE" != "TRUE" ]]; then
+        return 0
+    fi
+
+    local utilities_source="${ROOT_DIR}/../fireboltNativeUtilities"
+    local sysroot="${SDKTARGETSYSROOT:-$SYSROOT}"
+    local temp_dir
+    local need_gtest=false
+    local need_headers=false
+
+    if ! { compgen -G "${sysroot}/usr/lib/libgtest.*" >/dev/null \
+           || compgen -G "${sysroot}/usr/lib64/libgtest.*" >/dev/null; } \
+       || [[ ! -f "${sysroot}/usr/include/gtest/gtest.h" ]]; then
+        need_gtest=true
+    fi
+    if [[ ! -f "${sysroot}/usr/include/firebolt/firebolt.h" \
+          || ! -f "${sysroot}/usr/include/firebolt/config.h" ]]; then
+        need_headers=true
+    fi
+    if [[ "${need_gtest}" == false && "${need_headers}" == false ]]; then
+        return 0
+    fi
+
+    if [[ ! -f "${utilities_source}/build-gtest.sh" || ! -f "${utilities_source}/build-firebolt-headers.sh" ]]; then
+        echo "ERROR: Firebolt Native dependency scripts not found at ${utilities_source}" >&2
+        return 1
+    fi
+    temp_dir="$(mktemp -d "${ROOT_DIR}/.firebolt-native-deps.XXXXXX")" || {
+        echo "ERROR: could not create a temporary Firebolt Native dependency directory." >&2
+        return 1
+    }
+    cp -p "${utilities_source}"/build*.sh "${temp_dir}/" || {
+        rm -rf "${temp_dir}"
+        return 1
+    }
+
+    if [[ "${need_gtest}" == true ]]; then
+        echo "Installing GoogleTest into the sysroot for Firebolt Native"
+        if ! (cd "${temp_dir}" && bash ./build-gtest.sh) >> $LOG_FILE 2>&1; then
+            echo "ERROR: GoogleTest build failed (see ${LOG_FILE})." >&2
+            rm -rf "${temp_dir}"
+            return 1
+        fi
+    fi
+    if [[ "${need_headers}" == true ]]; then
+        echo "Installing Firebolt headers into the sysroot for Firebolt Native"
+        # Versions come from configure.txt (FIREBOLT_CPP_CLIENT / FIREBOLT_CPP_TRANSPORT)
+        echo "  firebolt-cpp-client: ${FIREBOLT_CPP_CLIENT:-develop}, firebolt-cpp-transport: ${FIREBOLT_CPP_TRANSPORT:-develop}"
+        if ! (cd "${temp_dir}" && FIREBOLT_CPP_CLIENT="${FIREBOLT_CPP_CLIENT:-}" \
+                FIREBOLT_CPP_TRANSPORT="${FIREBOLT_CPP_TRANSPORT:-}" \
+                bash ./build-firebolt-headers.sh) >> $LOG_FILE 2>&1; then
+            echo "ERROR: Firebolt headers install failed (see ${LOG_FILE})." >&2
+            rm -rf "${temp_dir}"
+            return 1
+        fi
+    fi
+    rm -rf "${temp_dir}"
+}
+
+# Generates the link-time stand-in libFireboltClient (same SONAME as the device
+# library, defines only IFireboltAccessor::Instance()) that Firebolt_Native links
+# against. It must never be deployed; the device's real library is used at runtime.
+generate_firebolt_skeleton()
+{
+    if [[ "$ENABLE_FIREBOLT_NATIVE" != "TRUE" ]]; then
+        return 0
+    fi
+
+    local out_dir="${ROOT_DIR}/.firebolt-skeleton"
+    local gen_dir="${out_dir}/generated"
+    local sysroot="${SDKTARGETSYSROOT:-$SYSROOT}"
+    local client_inc="${sysroot}/usr/include"
+    local header="${client_inc}/firebolt/firebolt.h"
+    local config_h_in="${client_inc}/firebolt/config.h.in"
+    local soname="${FIREBOLT_SONAME:-libFireboltClient.so.0}"
+    local instance_re='static[[:space:]]+.*Instance[[:space:]]*\([[:space:]]*\)[[:space:]]*;'
+    local accessor_class accessor_ns
+
+    if [[ ! -f "${header}" ]]; then
+        echo "ERROR: Firebolt headers not found at ${header}" >&2
+        return 1
+    fi
+    if ! grep -Eq "${instance_re}" "${header}"; then
+        echo "ERROR: no 'static ... Instance();' declaration found in ${header}" >&2
+        return 1
+    fi
+
+    rm -rf "${out_dir}"
+    mkdir -p "${gen_dir}/firebolt" || return 1
+
+    cat > "${gen_dir}/firebolt/client_export.h" <<'EOF'
+#ifndef FIREBOLTCLIENT_EXPORT_H
+#define FIREBOLTCLIENT_EXPORT_H
+
+#ifdef FIREBOLTCLIENT_STATIC_DEFINE
+#  define FIREBOLTCLIENT_EXPORT
+#  define FIREBOLTCLIENT_NO_EXPORT
+#else
+#  ifndef FIREBOLTCLIENT_EXPORT
+#    define FIREBOLTCLIENT_EXPORT __attribute__((visibility("default")))
+#  endif
+#  ifndef FIREBOLTCLIENT_NO_EXPORT
+#    define FIREBOLTCLIENT_NO_EXPORT __attribute__((visibility("hidden")))
+#  endif
+#endif
+
+#ifndef FIREBOLTCLIENT_DEPRECATED
+#  define FIREBOLTCLIENT_DEPRECATED __attribute__ ((__deprecated__))
+#endif
+
+#ifndef FIREBOLTCLIENT_DEPRECATED_EXPORT
+#  define FIREBOLTCLIENT_DEPRECATED_EXPORT FIREBOLTCLIENT_EXPORT FIREBOLTCLIENT_DEPRECATED
+#endif
+
+#ifndef FIREBOLTCLIENT_DEPRECATED_NO_EXPORT
+#  define FIREBOLTCLIENT_DEPRECATED_NO_EXPORT FIREBOLTCLIENT_NO_EXPORT FIREBOLTCLIENT_DEPRECATED
+#endif
+
+#endif /* FIREBOLTCLIENT_EXPORT_H */
+EOF
+
+    if [[ -f "${config_h_in}" ]]; then
+        sed 's/@FIREBOLT_LEGACY_RPC_V1@/false/g' "${config_h_in}" > "${gen_dir}/firebolt/config.h"
+    elif [[ ! -f "${client_inc}/firebolt/config.h" ]]; then
+        echo "ERROR: neither ${config_h_in} nor ${client_inc}/firebolt/config.h found." >&2
+        return 1
+    fi
+
+    # Class: last identifier of the most recent class/struct line before Instance().
+    accessor_class="$(awk -v re="${instance_re}" '
+        /(^|[^A-Za-z0-9_])(class|struct)[[:space:]]/ {
+            line = $0
+            sub(/.*(class|struct)[[:space:]]+/, "", line)
+            sub(/[{:;].*$/, "", line)
+            gsub(/[[:space:]]+$/, "", line)
+            n = split(line, toks, /[[:space:]]+/)
+            if (n >= 1 && toks[n] != "") last = toks[n]
+        }
+        $0 ~ re { print last; exit }
+    ' "${header}" 2>/dev/null)"
+
+    # Namespace: every namespace opened before Instance(), joined with ::.
+    accessor_ns="$(awk -v re="${instance_re}" '
+        match($0, /namespace[[:space:]]+[A-Za-z_][A-Za-z0-9_]*/) {
+            n = substr($0, RSTART, RLENGTH)
+            sub(/namespace[[:space:]]+/, "", n)
+            ns = (ns == "") ? n : ns "::" n
+        }
+        $0 ~ re { print ns; exit }
+    ' "${header}" 2>/dev/null)"
+
+    accessor_class="${accessor_class:-IFireboltAccessor}"
+    accessor_ns="${accessor_ns:-Firebolt}"
+
+    cat > "${out_dir}/firebolt_client_skeleton.cpp" <<EOF
+#include <firebolt/firebolt.h>
+#include <cstdlib>
+
+namespace ${accessor_ns}
+{
+decltype(${accessor_class}::Instance()) ${accessor_class}::Instance()
+{
+    std::abort();
+}
+} // namespace ${accessor_ns}
+EOF
+
+    if ! ${CXX:-g++} -std=c++17 -fPIC -O2 -Wno-psabi \
+        -I"${gen_dir}" -I"${client_inc}" \
+        -shared -Wl,-soname,"${soname}" \
+        "${out_dir}/firebolt_client_skeleton.cpp" \
+        -o "${out_dir}/${soname}" >> $LOG_FILE 2>&1; then
+        echo "ERROR: Firebolt skeleton library build failed (see ${LOG_FILE})." >&2
+        return 1
+    fi
+    ln -sf "${soname}" "${out_dir}/libFireboltClient.so"
+
+    # Install into the SDK so Firebolt_Native's Makefile.am only has to compile and link.
+    mkdir -p "${sysroot}/usr/lib" "${client_inc}/firebolt" || return 1
+    if ! cp -p "${out_dir}/${soname}" "${sysroot}/usr/lib/" \
+        || ! ln -sf "${soname}" "${sysroot}/usr/lib/libFireboltClient.so" \
+        || ! cp -p "${gen_dir}/firebolt/client_export.h" "${client_inc}/firebolt/"; then
+        echo "ERROR: could not install the Firebolt skeleton into ${sysroot}." >&2
+        return 1
+    fi
+    if [[ -f "${gen_dir}/firebolt/config.h" && ! -f "${client_inc}/firebolt/config.h" ]]; then
+        cp -p "${gen_dir}/firebolt/config.h" "${client_inc}/firebolt/" || return 1
+    fi
+    rm -rf "${out_dir}"
+    echo "Installed Firebolt skeleton ${soname} into ${sysroot}/usr/lib"
+}
+
 modify_tdk_files()
 {
     cd $ROOT_DIR/$DIR_TDK
@@ -2027,6 +2269,19 @@ pack_tdkv()
     mkdir -p TDK_Package/var/TDK
     mkdir -p TDK_Package/usr/lib
     mkdir -p TDK_Package/usr/bin
+    if [[ "$ENABLE_FIREBOLT_NATIVE" == "TRUE" ]]; then
+        if [[ -z "$FIREBOLT_NATIVE_ARTIFACT" || ! -f "$FIREBOLT_NATIVE_ARTIFACT" ]]; then
+            echo "ERROR: Firebolt Native was enabled but its build artifact is missing." >&2
+            return 1
+        fi
+        if ! mkdir -p TDK_Package/opt \
+            || ! cp -p "$FIREBOLT_NATIVE_ARTIFACT" TDK_Package/opt/firebolt-native \
+            || ! chmod 0755 TDK_Package/opt/firebolt-native; then
+            echo "ERROR: could not add Firebolt Native to TDK_Package/opt." >&2
+            return 1
+        fi
+        echo "Firebolt Native binary packaged at TDK_Package/opt/firebolt-native"
+    fi
     if [ -f "icrypto_bins.tar.gz" ];then
 	echo -e "iCrypto test binaries found"
 	cp icrypto_bins.tar.gz TDK_Package/usr/bin
@@ -2279,6 +2534,7 @@ cleanup()
     cd -
     rm -rf $ROOT_DIR/$DIR_TDK/temp
     rm -rf $ROOT_DIR/$DIR_TDK/RDK_Source
+    rm -rf $ROOT_DIR/.firebolt-native-artifact
     if [ $? -eq 0 ]; then
         echo -e "\e[1;42m REMOVE SOURCE CODE : SUCCESS \e[0m \n" 2>&1 | tee -a $LOG_FILE
     else
@@ -2337,8 +2593,17 @@ compile_vkmark
 sleep_bar
 compile_vkcube
 sleep_bar
+prepare_firebolt_native_deps || exit 1
+generate_firebolt_skeleton || exit 1
 compile_tdkv
+if [[ "$ENABLE_FIREBOLT_NATIVE" == "TRUE" ]]; then
+    build_firebolt_native || exit 1
+fi
 sleep_bar
 modify_tdk_files
-pack_tdkv
+pack_tdkv || exit 1
+if [[ "$ENABLE_FIREBOLT_NATIVE" == "TRUE" && -n "$FIREBOLT_NATIVE_ARTIFACT" ]]; then
+    rm -f "$FIREBOLT_NATIVE_ARTIFACT"
+    rmdir "$(dirname "$FIREBOLT_NATIVE_ARTIFACT")" 2>/dev/null || true
+fi
 sleep_bar
