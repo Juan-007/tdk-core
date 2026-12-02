@@ -58,6 +58,9 @@ destination_dir_stability_validation="/opt/tomcat/webapps/tdkservice/fileStore/"
 backup_file_vts_validation="$backup_dir/VTSTestVariables.py"
 source_file_vts_validation="/opt/tomcat/webapps/tdkservice/fileStore/VTSTestVariables.py"
 destination_dir_vts_validation="/opt/tomcat/webapps/tdkservice/fileStore/"
+backup_file_firebolt_validation="$backup_dir/FireboltTestVariables.py"
+source_file_firebolt_validation="/opt/tomcat/webapps/tdkservice/fileStore/FireboltTestVariables.py"
+destination_dir_firebolt_validation="/opt/tomcat/webapps/tdkservice/fileStore/"
 
 process_and_compare_backup_files() {
     local backup_file=$1
@@ -326,7 +329,7 @@ process_all_pythons "$backup_file_media_validation" "$source_file_media_validati
 process_all_pythons "$backup_file_performance_validation" "$source_file_performance_validation" "$destination_dir_performance_validation" &
 process_all_pythons "$backup_file_stability_validation" "$source_file_stability_validation" "$destination_dir_stability_validation" &
 process_all_pythons "$backup_file_vts_validation" "$source_file_vts_validation" "$destination_dir_vts_validation" &
-
+process_all_pythons "$backup_file_firebolt_validation" "$source_file_firebolt_validation" "$destination_dir_firebolt_validation" &
 # Wait for all background processes to complete
 wait
 
