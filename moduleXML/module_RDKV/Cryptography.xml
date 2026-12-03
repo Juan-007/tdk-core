@@ -12,7 +12,7 @@
         <!-- Test Group of the module -->
         <testGroup>E2E</testGroup>
         <!-- Logs File Names of module -->
-        <logFileNames>[]</logFileNames>
+        <logFileNames>[/opt/logs/wpeframework.log]</logFileNames>
         <!-- Crash File Names of the module  -->
         <crashFileNames>[]</crashFileNames>
         <!-- Total functions corresponding modules -->
@@ -20,8 +20,8 @@
             <function id="f04286a3-1f8e-467d-a485-88bbe3bb8b70" name="execute_Cmnd_In_DUT">
                 <parameters>
                     <parameter id="45efc4c5-bec3-4cd7-b8f9-74c32a08ecc1" parameterName="sshMethod" parameterType="STRING" range="a-z"/>
-                    <parameter id="002c0ee1-ccf4-414a-b5d0-3f2937592378" parameterName="command" parameterType="STRING" range="a-z"/>
                     <parameter id="16493e10-5537-4591-bca7-f173b0eb616f" parameterName="credentials" parameterType="STRING" range="a-z"/>
+                    <parameter id="002c0ee1-ccf4-414a-b5d0-3f2937592378" parameterName="command" parameterType="STRING" range="a-z"/>
                 </parameters>
             </function>
         </functions>
