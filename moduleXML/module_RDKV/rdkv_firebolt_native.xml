@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<xml>
+    <module>
+        <!-- Module Id -->
+        <moduleId>e4ca9238-3ba7-45ab-95ed-18bae650d44a</moduleId>
+        <!-- Module name -->
+        <moduleName>rdkv_firebolt_native</moduleName>
+        <!-- Category of the module -->
+        <category>RDKV_RDKSERVICE</category>
+        <!-- Execution time out of module -->
+        <executionTimeOut>5</executionTimeOut>
+        <!-- Test Group of the module -->
+        <testGroup>Certification</testGroup>
+        <!-- Logs File Names of module -->
+        <logFileNames>[]</logFileNames>
+        <!-- Crash File Names of the module  -->
+        <crashFileNames>[]</crashFileNames>
+        <!-- Total functions corresponding modules -->
+        <functions>
+            <function id="451fd4f2-1bb9-47c8-8c46-5044900abc1d" name="set_result_status">
+                <parameters>
+                    <parameter id="214e278f-b7b0-4730-925a-4328f713b1b2" parameterName="log_data" parameterType="STRING" range="A-Z"/>
+                </parameters>
+            </function>
+            <function id="88f6d2d9-ed21-42a9-8332-d9785b581d81" name="is_app_launched">
+                <parameters/>
+            </function>
+            <function id="09068f9c-eab8-4e1f-ab2e-ca252e929bf6" name="is_firebolt_testapp_installed">
+                <parameters>
+                    <parameter id="84ea7963-228a-49cd-8d34-bd5289ca85d3" parameterName="binary_path" parameterType="STRING" range="A-Z"/>
+                </parameters>
+            </function>
+            <function id="25bd19e0-e6ce-4a86-a186-462c973c6b1e" name="is_library_installed">
+                <parameters>
+                    <parameter id="b3a9f4ca-429b-4dd5-8c91-9c24c97e193c" parameterName="mount_path" parameterType="STRING" range="A-Z"/>
+                </parameters>
+            </function>
+            <function id="008a651e-01e2-4a1d-aabe-a716cdc4b6f8" name="fetch_ssh_params">
+                <parameters/>
+            </function>
+            <function id="93e98e6d-3e59-4f02-bf24-810f5777d271" name="run_firebolt_binary">
+                <parameters>
+                    <parameter id="2c69a6ba-a552-48fd-bf64-6cc51ff3193e" parameterName="module" parameterType="STRING" range="A-Z"/>
+                    <parameter id="a8f2ede5-5ebc-4dc4-97c2-53145185c74f" parameterName="config_file" parameterType="STRING" range="A-Z"/>
+                </parameters>
+            </function>
+        </functions>
+        <!-- Primitive tests associated with this module -->
+        <primitivetests>
+            <primitivetest>
+                <id>4383b75d-9c0e-4a1f-8140-55f95d06fa21</id>
+                <name>set_result_status</name>
+                <funName>set_result_status</funName>
+                <primitivetestparameters>
+                    <primitiveTestParameter>
+                        <id>4fccb55b-f871-441d-a92c-308c01c06c36</id>
+                        <parameterName>log_data</parameterName>
+                        <parameterType>STRING</parameterType>
+                        <range>A-Z</range>
+                        <value>FAILURE</value>
+                    </primitiveTestParameter>
+                </primitivetestparameters>
+            </primitivetest>
+            <primitivetest>
+                <id>88d1ba6e-f6c1-48fb-a78b-64fe1cfa7344</id>
+                <name>run_firebolt_binary</name>
+                <funName>run_firebolt_binary</funName>
+                <primitivetestparameters>
+                    <primitiveTestParameter>
+                        <id>33e92bd1-311a-40dd-b9fc-4e5a427e2ecc</id>
+                        <parameterName>config_file</parameterName>
+                        <parameterType>STRING</parameterType>
+                        <range>A-Z</range>
+                        <value>platform.yaml</value>
+                    </primitiveTestParameter>
+                    <primitiveTestParameter>
+                        <id>de8964e3-2834-476e-afcd-bcd43d9fd635</id>
+                        <parameterName>module</parameterName>
+                        <parameterType>STRING</parameterType>
+                        <range>A-Z</range>
+                        <value>VideoOutput</value>
+                    </primitiveTestParameter>
+                </primitivetestparameters>
+            </primitivetest>
+            <primitivetest>
+                <id>d43ace2d-04ef-44c4-a962-653302ba20c9</id>
+                <name>is_library_installed</name>
+                <funName>is_library_installed</funName>
+                <primitivetestparameters>
+                    <primitiveTestParameter>
+                        <id>7193b0ac-5dbe-4e12-bbf2-761da90c8d29</id>
+                        <parameterName>mount_path</parameterName>
+                        <parameterType>STRING</parameterType>
+                        <range>A-Z</range>
+                        <value>/tmp/mounts</value>
+                    </primitiveTestParameter>
+                </primitivetestparameters>
+            </primitivetest>
+            <primitivetest>
+                <id>dfb7ca9b-d081-4dbb-ad89-c5cd93fb0daa</id>
+                <name>is_app_launched</name>
+                <funName>is_app_launched</funName>
+                <primitivetestparameters/>
+            </primitivetest>
+        </primitivetests>
+    </module>
+</xml>
