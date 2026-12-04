@@ -20,6 +20,7 @@
 # use tdklib library,which provides a wrapper for tdk testcase script 
 import tdklib;
 import ast
+import os
 
 #Test component to be tested
 obj = tdklib.TDKScriptingLibrary("rdkv_firebolt_native","1", standAlone=True);
@@ -28,7 +29,7 @@ obj = tdklib.TDKScriptingLibrary("rdkv_firebolt_native","1", standAlone=True);
 #This will be replaced with corresponding DUT Ip and port while executing script
 ip = <ipaddress>
 port = <port>
-obj.configureTestCase(ip,port,'Firebolt_Native_Stats');
+obj.configureTestCase(ip,port,'RDKV_CERT_Firebolt_Native_Stats');
 
 #Get the result of connection with test component and DUT
 result = obj.getLoadModuleResult();
@@ -37,7 +38,7 @@ print("[LIB LOAD STATUS]  :  %s" %result);
 if "SUCCESS" in result.upper():
     #Prmitive test case which associated to this Script
     tdkTestObj = obj.createTestStep('is_library_installed');
-    tdkTestObj.addParameter("mount_path", "/tmp/mounts")
+    tdkTestObj.addParameter("mount_path", "/tmp/mounts/") #Todo : fetch from config file instead of hardcoding
     tdkTestObj.executeTestCase("SUCCESS")
     details = tdkTestObj.getResultDetails()
     print("[TEST EXECUTION DETAILS] : %s" %details)
@@ -69,15 +70,16 @@ if "SUCCESS" in result.upper():
     binary_executed = False
     if app_installed:
         tdkTestObj = obj.createTestStep('run_firebolt_binary')
-        tdkTestObj.addParameter("config_file", "platform.yaml")
+        configFileName = "Video_Accelerator.yaml" #Todo : make configuration file runtime
+        tdkTestObj.addParameter("config_file", configFileName)
         tdkTestObj.addParameter("module", "Stats")
         tdkTestObj.executeTestCase("SUCCESS")
         details = tdkTestObj.getResultDetails()
         parsed = ast.literal_eval(details)
-        exit_code = parsed[1]
-        print("[TEST EXECUTION RESULT] : %s" %exit_code)
+        script_status = parsed[2]
+        print("[TEST EXECUTION RESULT] : %s" %script_status)
 
-        if not exit_code:
+        if "SUCCESS" not in script_status:
             print("FAILURE : Binary not executed successfully")
             tdkTestObj.setResultStatus("FAILURE");
         else:

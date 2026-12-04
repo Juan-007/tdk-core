@@ -16,21 +16,41 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #########################################################################
-# Settings for run_firebolt_native_tests_ssh.py. Command-line arguments override these.
-# Leave a value empty ("") or None to use the script's built-in default.
 
-# Device hostname or IP (or pass --host).
-host = ""
+device_credentials:
+      - username : root
+      - password : ""
+      - ssh_port : 22
 
-# SSH login.
-user = "root"
-port = 22
-password = ""
+framework:
+      - package_mount_path : /tmp/mounts
+      - binary_installed_path : /opt/
 
-# Device directory that contains firebolt-native.
-binary_directory = "/opt"
+firebolt:
+      - port : 3473
 
-# Device mount root. The script asks AppManager.getLoadedApps for the first
-# loaded app and appends <library_path>/<appId>/rootfs/usr/lib to
-# LD_LIBRARY_PATH, e.g. /tmp/mounts/com.rdkcentral.refui/rootfs/usr/lib.
-library_path = "/tmp/mounts"
+deviceDetails:
+      - thunderPort : 9998
+      - deviceClass: STB
+      - chipsetId: ""
+      - osName: "<os name>"
+      - osVersion: "<os version>"
+      - hdr10: true
+      - hdr10Plus: false
+      - dolbyVision: false
+      - hlg: true
+      - dolbyAtmosExperienceAvailable: false
+
+display:
+      - maxResolution : 1920x1080
+      - size : ""
+
+advertising:
+      - ifaType : sessionid
+      - lmt : 1
+
+actions:
+      - startIntent : '{"action":"home","context":{"source":"device"}}'
+      - startAction : home
+      - startSource : device
+

@@ -34,7 +34,7 @@ import subprocess
 import sys
 import time
 
-DEFAULT_CONFIG_FILE = Path(__file__).resolve().with_name("firebolt_native_config.py")
+DEFAULT_CONFIG_FILE = Path(__file__).resolve().with_name("Video_Accelerator.yaml")
 VENV_DIR = Path(__file__).resolve().with_name(".venv")
 
 # Used when neither the command line nor the config file sets a value.
@@ -76,7 +76,7 @@ def build_parser():
     parser.add_argument(
         "--config-file",
         type=Path,
-        help=f"Python settings file (default: {DEFAULT_CONFIG_FILE.name} next to this script)",
+        help=f"Yaml settings file (default: {DEFAULT_CONFIG_FILE.name} next to this script)",
     )
     parser.add_argument("--host", help="Device hostname or IP (config: host)")
     parser.add_argument("--user", help="SSH username (config: user; default: root)")
@@ -153,18 +153,36 @@ def build_parser():
     )
     return parser
 
+def _section(data, name):
+    """Return a YAML section as a dict ('key: value' or '- key: value' layouts)."""
+    section = data.get(name) or {}
+    if isinstance(section, dict):
+        return dict(section)
+    result = {}
+    for item in section:
+        if isinstance(item, dict):
+            result.update(item)
+    return result
+
 
 def load_config_file(path, explicit):
-    """Return the settings module, or None if the default file is absent."""
+    """Return the settings as a dict, or None if the default file is absent."""
     if not path.is_file():
         if explicit:
             raise ValueError(f"config file not found: {path}")
         return None
-    spec = importlib.util.spec_from_file_location("firebolt_native_config", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
+    import yaml  # imported here: it only exists inside the venv on first run
+    with open(path, "r") as f:
+        data = yaml.safe_load(f) or {}
+    creds = _section(data, "device_credentials")
+    framework = _section(data, "framework")
+    return {
+        "user": creds.get("ssh_username"),
+        "password": creds.get("ssh_password"),
+        "port": creds.get("ssh_port"),
+        "library_path": framework.get("package_mount_path"),
+        "binary_directory": framework.get("binary_installed_path"),
+    }
 
 def resolve_settings(args):
     """Fill each setting: command line, then config file, then default."""
@@ -174,7 +192,7 @@ def resolve_settings(args):
     for name, default in DEFAULTS.items():
         if getattr(args, name) is not None:
             continue
-        value = getattr(config, name, None) if config else None
+        value = config.get(name) if config else None
         if value is None or value == "":
             value = default
         setattr(args, name, value)
@@ -598,7 +616,7 @@ def run_suite(ssh_params, binary, config, module, binary_directory="/opt",
         print()
         print("#--------- [Pre-requisite Status] : FAILURE ----------#")
         print("Plugin Pre-requisite Status: FAILURE")
-        return [], 1
+        return [], 1, "FAILURE"
 
     print(f"Connecting to {target}:{conn.port}")
     try:
@@ -653,6 +671,7 @@ def _run_suite(client, target, binary, config, module, binary_directory,
         print_suite_report(module, tests)
         final_status = print_post_requisite_and_summary(module, tests)
     else:
+        final_status = "FAILURE"
         print(f"No test results parsed for plugin {module} (exit status {status}).")
         print(ANSI_RE.sub("", output))
     return tests, status, final_status
@@ -891,15 +910,15 @@ def run_in_venv():
             return 6
 
     have = subprocess.run(
-        [str(python), "-c", "import openpyxl, paramiko"], capture_output=True
+        [str(python), "-c", "import openpyxl, paramiko, yaml"], capture_output=True
     ).returncode == 0
     if not have:
-        print("Installing openpyxl and paramiko into the virtual environment")
+        print("Installing openpyxl, paramiko and pyyaml into the virtual environment")
         requirements = Path(__file__).resolve().with_name("requirements-report.txt")
         install = (
             ["-r", str(requirements)]
             if requirements.is_file()
-            else ["openpyxl>=3.1,<4", "paramiko>=3"]
+            else ["openpyxl>=3.1,<4", "paramiko>=3", "pyyaml>=6"]
         )
         result = subprocess.run(
             [str(python), "-m", "pip", "install", "--quiet"] + install
