@@ -137,6 +137,9 @@ multi_animation_app_download_url = bolt_packages_base_path + "com.rdkcentral.mul
 object_animation_app_id = "com.rdkcentral.object-animation-app"
 object_animation_app_download_url = bolt_packages_base_path + "com.rdkcentral.object-animation-app+0.1.0.bolt"
 
+aamp_native_player_app_id = "com.rdkcentral.nativeplayer"
+aamp_nativeplayer_namespace = "org.rdk.nativeplayer"
+
 #************************************************************************
 #         DIFFERENT AV CODEC HLS/DASH URLs FOR CODEC TESTING
 #************************************************************************
@@ -177,6 +180,22 @@ video_src_url_hevc_mkv = test_streams_base_path + "TDK_Asset_Sunrise_HEVC_MKV.mk
 #HEVC_MK 30Sec URL
 video_src_url_hevc_mkv_30sec = test_streams_base_path + "TDK_Asset_Sunrise_HEVC_30Sec_MKV.mkv"
 
+#CMAF Streams. Streams are of 3 minutes duration.
+#AV1 AAC
+video_src_url_cmaf_dash_av1 = test_streams_base_path + "CMAF_AV1_AAC/manifest.mpd"
+video_src_url_cmaf_hls_av1 = test_streams_base_path + "CMAF_AV1_AAC/master.m3u8"
+#H264 AAC
+video_src_url_cmaf_dash_h264 = test_streams_base_path + "CMAF_H264_AAC/manifest.mpd"
+video_src_url_cmaf_hls_h264 = test_streams_base_path + "CMAF_H264_AAC/master.m3u8"
+#H264 EC3
+video_src_url_cmaf_dash_ec3 = test_streams_base_path + "CMAF_H264_EC3/manifest.mpd"
+video_src_url_cmaf_hls_ec3 = test_streams_base_path + "CMAF_H264_EC3/master.m3u8"
+#H264 AC3
+video_src_url_cmaf_dash_ac3 = test_streams_base_path + "CMAF_H264_AC3/manifest.mpd"
+video_src_url_cmaf_hls_ac3 = test_streams_base_path + "CMAF_H264_AC3/master.m3u8"
+#HEVC AAC
+video_src_url_cmaf_dash_hevc = test_streams_base_path + "CMAF_HEVC_AAC/manifest.mpd"
+video_src_url_cmaf_hls_hevc = test_streams_base_path + "CMAF_HEVC_AAC/master.m3u8"
 
 # Long duration src streams. Streams should be of minimum 5-10 minutes
 #HLS Video URL

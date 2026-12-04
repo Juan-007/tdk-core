@@ -24,58 +24,18 @@ if [ "${DEBUG:-0}" = "1" ]; then
     echo "netrc exists? $(ls -l $HOME/.netrc 2>/dev/null)"
 fi
 
-#meta layers
-SRC_META_RDK_VIDEO="https://github.com/rdkcentral/meta-rdk-video.git"
-
-#Git repositories
 SRC_CURL="https://curl.se/download/curl-7.82.0.tar.xz"
 SRC_JSONCPP="https://github.com/open-source-parsers/jsoncpp/archive/refs/tags/1.8.4.tar.gz"
 SRC_TINYXML2="https://github.com/leethomason/tinyxml2.git"
 SRC_TDK="https://github.com/rdkcentral/tdk-video.git"
 SRC_ASSIMP="https://github.com/assimp/assimp.git"
-
-#HAL source
-#SRC_WIFI="https://github.com/rdkcentral/rdkv-halif-wifi.git"
-SRC_WIFI="https://code.rdkcentral.com/r/rdk/components/generic/wifi"
-SRC_POWERMGR_HAL="https://github.com/rdkcentral/rdk-halif-power_manager.git"
-SRC_DEEPSLEEP_HAL="https://github.com/rdkcentral/rdk-halif-deepsleep_manager.git"
-SRC_DS_HAL="https://github.com/rdkcentral/rdk-halif-device_settings.git"
-SRC_HDMICEC_HAL="https://github.com/rdkcentral/rdk-halif-hdmi_cec.git"
-SRC_BLUETOOTH_HAL="https://code.rdkcentral.com/r/rdk/components/generic/bluetooth"
-SRC_IARMMGRS="https://github.com/rdkcentral/iarmmgrs.git"
 SRC_WESTEROS="https://code.rdkcentral.com/r/components/opensource/westeros"
 SRC_EGL="https://github.com/raspberrypi/userland.git"
-SRC_RMF_AUDIO_CAPTURE="https://github.com/rdkcentral/rdk-halif-rmf_audio_capture.git"
-SRC_STORAGE_MGR="https://code.rdkcentral.com/r/rdk/components/generic/storagemanager"
-#SRC_STORAGE_MGR="git@github.com:rdk-e/storagemanager.git"
-SRC_NETSRVMGR="https://code.rdkcentral.com/r/rdk/components/generic/netsrvmgr"
-#SRC_NETSRVMGR="git@github.com:rdk-e/netsrvmgr.git"
-SRC_HDMICEC="https://github.com/rdkcentral/hdmicec.git"
-SRC_IARMBUS="https://github.com/rdkcentral/iarmbus.git"
 SRC_XKBCOMMON="http://xkbcommon.org/download/libxkbcommon-0.5.0.tar.xz"
-SRC_DS="https://github.com/rdkcentral/devicesettings"
-SRC_CJSON="https://github.com/DaveGamble/cJSON.git"
-SRC_UTIL_LINUX="https://github.com/util-linux/util-linux.git"
-SRC_RDKFWUPDATER="https://github.com/rdkcentral/rdkfwupdater.git"
-SRC_COMMONUTILITIES="https://github.com/rdkcentral/common_utilities.git"
-SRC_LIBSYSWRAPPER="https://github.com/rdkcentral/libSyscallWrapper.git"
-SRC_MIDDLEWARE_SUPPORT="https://github.com/rdkcentral/meta-middleware-generic-support.git"
-SRC_RDKLOGGER="https://github.com/rdkcentral/rdk_logger.git"
-SRC_AAMP="https://github.com/rdkcentral/aamp.git"
-SRC_RFC="https://github.com/rdkcentral/rfc.git"
-SRC_WDMP_C="https://github.com/xmidt-org/wdmp-c.git"
-SRC_RFCAPI="https://github.com/rdkcentral/rfc.git"
 SRC_VULKAN_HEADER="https://github.com/KhronosGroup/Vulkan-Headers.git"
 SRC_VULKAN_TOOLS="https://github.com/KhronosGroup/Vulkan-Tools.git"
 SRC_OSS_REFERENCE="https://github.com/rdkcentral/meta-rdk-oss-reference.git"
 
-#Platformwise repositories
-SRC_RPI4="https://code.rdkcentral.com/r/rdk/devices/raspberrypi/tdk"
-
-#Source Directory names
-DIR_MHD="libmicrohttpd-0.9.70"
-DIR_HIREDIS="hiredis-0.14.0"
-DIR_ARGTABLE="argtable2-2.13"
 DIR_CURL="curl-7.82.0"
 DIR_JSONCPP="jsoncpp-1.8.4"
 DIR_TINYXML2="tinyxml2"
@@ -83,291 +43,103 @@ DIR_XKBCOMMON="libxkbcommon-0.5.0"
 DIR_TDK="tdk-video"
 
 ROOT_DIR=$PWD
-mkdir -p logs
-mkdir -p json_temp
+mkdir -p logs json_temp
 TDK_SOURCE_DIR=${ROOT_DIR}/${DIR_TDK}
-COMPILE_SKELETON=false
 SYSROOT=${ROOT_DIR}/sysroots
 SKIP_PLATFORM="FALSE"
-SKIP_PACKAGES="FALSE"
 INSTALLED_VULKAN_HEADERS="FALSE"
 vkmark_compiled="FALSE"
 vkcube_compiled="FALSE"
-
-platform_arg=false
-for arg in "$@"
-do
-    case $arg in
-        platform=*)
-            PLATFORM="${arg#*=}" # Extract the value after 'platform='
-	    platform_arg=true
-            ;;
-    esac
-done
+ENABLE_FIREBOLT_NATIVE="TRUE"
+FIREBOLT_NATIVE_ARTIFACT=""
 
 PLATFORM_GIVEN=$1
-if [[ "$PLATFORM_GIVEN" == "AMLOGIC" ]];then
+if [[ "$PLATFORM_GIVEN" == "AMLOGIC" ]]; then
     PLATFORM="AMLOGIC"
-elif [[ "$PLATFORM_GIVEN" == "BROADCOM" ]];then
+elif [[ "$PLATFORM_GIVEN" == "BROADCOM" ]]; then
     PLATFORM="BROADCOM"
-elif [[ "$PLATFORM_GIVEN" == "RPI4" ]];then
+elif [[ "$PLATFORM_GIVEN" == "RPI4" ]]; then
     PLATFORM="RPI4"
-elif [[ "$PLATFORM_GIVEN" == "REALTEK" ]];then
+elif [[ "$PLATFORM_GIVEN" == "REALTEK" ]]; then
     PLATFORM="REALTEK"
 else
     SKIP_PLATFORM="TRUE"
     PLATFORM=""
 fi
 
+. "$(dirname "$0")/configure.txt"
 
-config=configure.txt
-. $config
-
-for arg in "$@"; do
-    if [ "$arg" == "--npvs-package" ]; then
-        echo "Creating only NPVS_PACKAGE"
-	NPVS_PACKAGE="TRUE"
-    fi
-done
-
-#Enabling NPVS Package Flag as rdkfwupgrader compilation is disabled
-NPVS_PACKAGE="TRUE"
-
-if [ -z $PLATFORM ];then
-    echo -e "\nNO PLATFORM Selected , creating Generic_TDK_Package\n"
+if [ -z "$PLATFORM" ]; then
+    echo -e "\nNO PLATFORM Selected, creating Generic_TDK_Package\n"
 else
     echo -e "\nPLATFORM Selected as $PLATFORM\n"
 fi
 
-if [[ $PLATFORM == "BROADCOM" ]];then
-    PWRMGRHAL_LIBS=" -liarmmgrs-power-hal "
-else
-    PWRMGRHAL_LIBS=" $MFRHAL_LIB_NAME -liarmmgrs-power-hal "
-fi
-
 REQUIRED_PACKAGES="libtool m4 autoconf build-essential automake"
 for REQUIRED_PKG in $REQUIRED_PACKAGES; do
-    PKG_OK=$(dpkg-query -W --showformat='${Status}\n' $REQUIRED_PKG|grep "install ok installed")
+    PKG_OK=$(dpkg-query -W --showformat='${Status}\n' "$REQUIRED_PKG" | grep "install ok installed")
     if [ -z "$PKG_OK" ]; then
         echo "No $REQUIRED_PKG"
-        echo "Please install using below command and then continue running the shell script\nsudo apt-get install $REQUIRED_PKG"
-        exit
+        echo "Please install using: sudo apt-get install $REQUIRED_PKG"
+        exit 1
     fi
 done
 
-#All logs will be written to this file
 LOG_FILE=$ROOT_DIR/logs/$(date +%F_%T)_$PLATFORM.log
-
-echo -e "\n"
-echo -e "Monitor \e[1;31m  $LOG_FILE \e[0m for more logs \n"
+echo -e "\nMonitor \e[1;31m  $LOG_FILE \e[0m for more logs \n"
 
 if [ -f "$SDK_INSTALL_SCRIPT" ]; then
-    echo -e "\e[1;42m SDK INSTALL SCRIPT: FOUND \e[0m \n" 2>&1 | tee -a $LOG_FILE
+    echo -e "\e[1;42m SDK INSTALL SCRIPT: FOUND \e[0m \n" 2>&1 | tee -a "$LOG_FILE"
 else
-    echo -e "\e[1;41m SDK INSTALL SCRIPT: NOT FOUND \e[0m\n" 2>&1 | tee -a $LOG_FILE
-    exit
+    echo -e "\e[1;41m SDK INSTALL SCRIPT: NOT FOUND \e[0m\n" 2>&1 | tee -a "$LOG_FILE"
+    exit 1
 fi
 
-
-# Function: download_source_code
-# Description: Downloads the source code of all dependent packages if not already present.
-# Parameters: None
-# Return: None
 download_source_code()
 {
-    echo -e "Download the source code of all dependent packages\n" 2>&1 | tee -a $LOG_FILE
+    echo -e "Download the source code of all dependent packages\n" 2>&1 | tee -a "$LOG_FILE"
     packages="CURL JSONCPP TINYXML2 XKBCOMMON"
     for package in $packages; do
-        DIR=DIR_$package
-	SRC_URL=SRC_$package
-	filename="$(basename ${!SRC_URL})"
-	if [ -f $filename ];then
-            echo "$package- $filename is already cloned in the current directory" 2>&1 | tee -a $LOG_FILE
-    	    echo -e "\e[1;42m Download $package: SKIPPED \e[0m \n" 2>&1 | tee -a $LOG_FILE
+        DIR_VAR="DIR_$package"
+        destination="${!DIR_VAR}"
+        SRC_URL=SRC_$package
+        filename="$(basename "${!SRC_URL}")"
+        if [[ -d "$destination" ]]; then
+            echo "$package - source directory $destination is already present" 2>&1 | tee -a "$LOG_FILE"
+            continue
+        fi
+        echo "Downloading $package from ${!SRC_URL}" 2>&1 | tee -a "$LOG_FILE"
+        if [[ ${!SRC_URL} == *.git ]]; then
+            git clone "${!SRC_URL}" "$destination" | tee -a "$LOG_FILE"
         else
-            SRC_URL=SRC_$package
-            echo "Cloning $package from ${!SRC_URL}" 2>&1 | tee -a $LOG_FILE
-	    if [[ ${!SRC_URL} == *.git ]];then
-		git clone ${!SRC_URL} | tee -a $LOG_FILE
-	    else
-		filename="$(basename ${!SRC_URL})"
-		echo $filename
-		wget --no-check-certificate --waitretry=0 --tries=5 ${!SRC_URL}
-		tar -xf $filename
-	    fi
-    	    if [ $? -eq 0 ]; then
-    	        echo -e "\e[1;42m Download $package: SUCCESS \e[0m \n" 2>&1 | tee -a $LOG_FILE
-    	    else
-    	        echo -e "\e[1;41m Download $package : FAILURE \e[0m \n" 2>&1 | tee -a $LOG_FILE
-    	        exit
-    	    fi
+            if [[ ! -f "$filename" ]]; then
+                wget --no-check-certificate --waitretry=0 --tries=5 "${!SRC_URL}"
+            fi
+            tar -xf "$filename"
         fi
     done
 }
 
-# Function: install_sdk
-# Description: Installs the SDK if not already installed.
-# Parameters: None
-# Return: None
 install_sdk()
 {
-    echo -e "Installing $SDK_INSTALL_SCRIPT in $SDK_INSTALL_PATH\n" 2>&1 | tee -a $LOG_FILE
+    echo -e "Installing $SDK_INSTALL_SCRIPT in $SDK_INSTALL_PATH\n" 2>&1 | tee -a "$LOG_FILE"
     if [ -d "$SDK_INSTALL_PATH" ]; then
-	echo -e "SDK is already installed in $SDK_INSTALL_PATH" 2>&1 | tee -a $LOG_FILE
-	echo -e "\e[1;42m INSTALL SDK : SKIPPED \e[0m \n" 2>&1 | tee -a $LOG_FILE
+        echo -e "SDK is already installed in $SDK_INSTALL_PATH" 2>&1 | tee -a "$LOG_FILE"
     else
-        printf "$SDK_INSTALL_PATH\nY\n" | $SDK_INSTALL_SCRIPT
-        if [ $? -eq 0 ]; then
-	    echo -e "\e[1;42m INSTALL SDK : SUCCESS \e[0m \n" 2>&1 | tee -a $LOG_FILE
-	else
-	    echo -e "\e[1;41m INSTALL SDK : FAILURE \e[0m \n" 2>&1 | tee -a $LOG_FILE
-	    exit
-	fi
+        printf "%s\nY\n" "$SDK_INSTALL_PATH" | "$SDK_INSTALL_SCRIPT"
     fi
-    SYSROOT_PATH="$(ls $SDK_INSTALL_PATH/sysroots -1 | head -n1)"
-    SYSROOT=$SDK_INSTALL_PATH/sysroots/$SYSROOT_PATH
-
+    SYSROOT_PATH="$(ls "$SDK_INSTALL_PATH/sysroots" -1 | head -n1)"
+    SYSROOT="$SDK_INSTALL_PATH/sysroots/$SYSROOT_PATH"
     echo "SDK_INSTALL_PATH : $SDK_INSTALL_PATH"
-    source $SDK_INSTALL_PATH/environment-setup-armv7vet2hf-neon-rdk-linux-gnueabi
-    echo -e "\e[1;42m SOURCE SDK : SUCCESS \e[0m \n" 2>&1 | tee -a $LOG_FILE
+    source "$SDK_INSTALL_PATH/environment-setup-armv7vet2hf-neon-rdk-linux-gnueabi"
+    TARGET_HOST="${CROSS_COMPILE##*/}"
+    TARGET_HOST="${TARGET_HOST%-}"
+    if [[ -z "$TARGET_HOST" ]]; then
+        echo "Unable to determine target host from CROSS_COMPILE"
+        exit 1
+    fi
+    echo -e "\e[1;42m SOURCE SDK : SUCCESS \e[0m \n" 2>&1 | tee -a "$LOG_FILE"
     export includedir="/usr/include/"
-	
-}
-
-get_middleware_support_version() {
-
-    local middleware_version="$1"
-    local base_dir="$(pwd)"
-    local mw_manifest_repo="https://github.com/rdkcentral/middleware-manifest-rdke"
-    local generic_manifest_repo="https://github.com/rdkcentral/rdke-middleware-generic-manifest"
-
-    local generic_version
-    local support_version
-
-    echo "Resolving meta-middleware-generic-support version for middleware ${middleware_version}"
-
-    #########################################
-    # Step 1: Clone middleware-manifest-rdke
-    #########################################
-
-    git clone "$mw_manifest_repo" middleware-manifest-rdke >/dev/null 2>&1 || return 1
-    cd middleware-manifest-rdke || return 1
-
-    git checkout "$middleware_version" >/dev/null 2>&1 || {
-        echo "Invalid middleware version: $middleware_version"
-        cd "$base_dir"
-        rm -rf middleware-manifest-rdke
-        return 1
-    }
-
-    #########################################
-    # Step 2: Extract generic manifest tag
-    #########################################
-
-    generic_version=$(grep 'rdke-middleware-generic-manifest' rdke-middleware.xml \
-        | sed -n 's/.*revision="refs\/tags\/\([^"]*\)".*/\1/p')
-
-    cd "$base_dir"
-    rm -rf middleware-manifest-rdke
-
-    if [[ -z "$generic_version" ]]; then
-        echo "Failed to resolve generic manifest version"
-        return 1
-    fi
-
-    #########################################
-    # Step 3: Clone generic manifest
-    #########################################
-
-    git clone "$generic_manifest_repo" rdke-middleware-generic-manifest >/dev/null 2>&1 || return 1
-    cd rdke-middleware-generic-manifest || return 1
-
-    git checkout "$generic_version" >/dev/null 2>&1 || {
-        echo "Invalid generic manifest version: $generic_version"
-        cd "$base_dir"
-        rm -rf rdke-middleware-generic-manifest
-        return 1
-    }
-
-    #########################################
-    # Step 4: Extract meta-middleware-generic-support version
-    #########################################
-
-    middleware_support_version=$(grep 'meta-middleware-generic-support' middleware-generic.xml \
-        | sed -n 's/.*revision="refs\/tags\/\([^"]*\)".*/\1/p')
-
-    cd "$base_dir"
-    rm -rf rdke-middleware-generic-manifest
-
-    if [[ -z "$middleware_support_version" ]]; then
-        echo "Failed to resolve meta-middleware-generic-support version"
-        return 1
-    fi
-
-    echo "meta-middleware-generic-support version obtained as $middleware_support_version"
-}
-
-get_component_versions()
-{
-    cd $TDK_SOURCE_DIR
-    get_middleware_support_version "$MIDDLEWARE_VERSION"
-    echo -e "Gathering versions from meta-middleware-generic-support"
-    if [[ "$MIDDLEWARE_VERSION" == "DEFAULT" ]];then
-	 echo -e "All versions set to DEFAULT\n"
-	 common_utilities_srcrev="DEFAULT"
-	 rdkfw_srcrev="DEFAULT"
-         rdklogger_srcrev="DEFAULT"
-	 return
-    fi
-    git clone $SRC_MIDDLEWARE_SUPPORT >> $LOG_FILE 2>&1
-    cd meta-middleware-generic-support
-    git checkout $middleware_support_version >> $LOG_FILE 2>&1
-
-    iarmbus_srcrev=`grep iarmbus conf/include/generic-srcrev.inc | cut -d "=" -f 2`
-    iarmbus_srcrev=${iarmbus_srcrev//\"/}
-    iarmbus_srcrev=${iarmbus_srcrev// /}
-    echo "iarmbus_srcrev = $iarmbus_srcrev"
-
-    hdmicec_srcrev=`grep hdmicec conf/include/generic-srcrev.inc | grep -v hdmicecheader | cut -d "=" -f 2`
-    hdmicec_srcrev=${hdmicec_srcrev//\"/}
-    hdmicec_srcrev=${hdmicec_srcrev// /}
-    echo "hdmicec_srcrev = $hdmicec_srcrev"
-
-    iarmmgrs_srcrev=`grep iarmmgrs conf/include/generic-srcrev.inc | cut -d "=" -f 2 | head -n1`
-    iarmmgrs_srcrev=${iarmmgrs_srcrev//\"/}
-    iarmmgrs_srcrev=${iarmmgrs_srcrev// /}
-    echo "iarmmgrs_srcrev = $iarmmgrs_srcrev"
-
-    aamp_srcrev=`grep aamp conf/include/generic-srcrev.inc | cut -d "=" -f 2`
-    aamp_srcrev=${aamp_srcrev//\"/}
-    aamp_srcrev=${aamp_srcrev// /}
-    echo "aamp_srcrev = $aamp_srcrev"
-
-    device_settings_srcrev=`grep devicesettings conf/include/generic-srcrev.inc | cut -d "=" -f 2`
-    device_settings_srcrev=${device_settings_srcrev//\"/}
-    device_settings_srcrev=${device_settings_srcrev// /}
-    echo "device_settings_srcrev = $device_settings_srcrev"
-
-    common_utilities_srcrev=`grep commonutilities conf/include/generic-srcrev.inc | cut -d "=" -f 2`
-    common_utilities_srcrev=${common_utilities_srcrev//\"/}
-    common_utilities_srcrev=${common_utilities_srcrev// /}
-    echo "common_utilities_srcrev = $common_utilities_srcrev"
-
-    rdkfw_srcrev=`grep rdkfw conf/include/generic-srcrev.inc | cut -d "=" -f 2`
-    rdkfw_srcrev=${rdkfw_srcrev//\"/}
-    rdkfw_srcrev=${rdkfw_srcrev// /}
-    echo "rdkfw_srcrev = $rdkfw_srcrev"
-
-    rfc_srcrev=`grep rfc conf/include/generic-srcrev.inc | cut -d "=" -f 2`
-    rfc_srcrev=${rfc_srcrev//\"/}
-    rfc_srcrev=${rfc_srcrev// /}
-    echo "rfc_srcrev = $rfc_srcrev"
-
-    rdklogger_srcrev=1.0.0
-    echo "rdklogger_srcrev = $rdklogger_srcrev"
-
-    echo "Deleting meta-middleware-generic-support as versions are obtained"
-    cd ../;rm -rf meta-middleware-generic-support
 }
 
 # Function: compile_XKBCOMMON
@@ -385,7 +157,7 @@ compile_XKBCOMMON()
         echo -e "\e[1;42m COMPILE XKBCOMMON : SKIPPED \e[0m \n" 2>&1 | tee -a $LOG_FILE
     else
 	echo -e "Compiling XKBCOMMON \n"
-	./configure --host=arm-none-linux-gnueabihf --disable-x11 >> $LOG_FILE 2>&1
+	./configure --host="$TARGET_HOST" --disable-x11 >> $LOG_FILE 2>&1
 	make >> $LOG_FILE 2>&1
 	sudo cp .libs/* $SYSROOT/usr/lib
 	sudo cp -r xkbcommon  $SYSROOT/usr/include/
@@ -618,7 +390,7 @@ setup_CURL()
     else
        cd $DIR_CURL
         echo -e "Compiling CURL \n"
-        ./configure --host=arm-none-linux-gnueabihf --without-ssl --enable-shared >> $LOG_FILE 2>&1
+        ./configure --host="$TARGET_HOST" --without-ssl --enable-shared >> $LOG_FILE 2>&1
         make install prefix=$SYSROOT >> $LOG_FILE 2>&1
         cp lib/.libs/libcurl.a $SYSROOT/usr/lib/
         ln -sf $SYSROOT/usr/lib/libcurl.a $SYSROOT/usr/lib/libcurl.so.4.7.0
@@ -703,24 +475,8 @@ clone_and_move()
     COMPONENT=$3
     HAL_LIB_VERSION=$4
     header_file_custom_path=$5
-    if [ "$COMPILE_SKELETON" != "true" ]; then
-        header_file_custom_path=$4
-    fi
     repo_name=$(basename "$repo_url" .git)
-    custom_destination_path=""
-    if [[ $COMPONENT == "PowerMgrHal" ]] || [[ $COMPONENT == "DeepSleepHal" ]] || [[ $COMPONENT == "MfrHal" ]];then
-        custom_destination_path="rdk/iarmmgrs-hal"
-    fi
-    if [[ $COMPONENT == "DSHal" ]];then
-        custom_destination_path="rdk/ds-hal"
-    fi
-    if [[ $COMPONENT == "HdmiCec" ]];then
-        custom_destination_path="ccec/drivers"
-    fi
-    if [[ $COMPONENT == "AudioCaptureMgr" ]];then
-        custom_destination_path="media-utils/audioCapture"
-    fi
-    mkdir -p ${SYSROOT}/usr/include/$custom_destination_path
+    mkdir -p ${SYSROOT}/usr/include
     echo -e "\nCloning $repo_url for $COMPONENT skeleton compilation"
     if [ ! -d ${repo_name}_source ]; then
         git clone "$repo_url" >> $LOG_FILE 2>&1
@@ -736,53 +492,14 @@ clone_and_move()
     fi
     repo_name=${repo_name}_source
     cd "$repo_name" || exit
-    if [[ $COMPONENT == "MfrHal" ]];then
-        cp ${TDK_SOURCE_DIR}/RDK_Source/${repo_name}/mfr/include/mfrTypes.h ${SYSROOT}/usr/include/$custom_destination_path
-    fi
     echo -e "Installing $COMPONENT header files in sysroot"
-    if [[ ! -z $header_file_custom_path ]];then
-        echo -e "Fetching from $header_file_custom_path"
-	if [ "$header_file_custom_path" == "current_dir" ];then
-            header_file_custom_path=""
-        fi
-        cp ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/$header_file_custom_path/*.h ${SYSROOT}/usr/include
-    elif [[ ! -z $custom_destination_path ]];then
-        echo -e "Installing $COMPONENT headers in ${SYSROOT}/usr/include/$custom_destination_path"
-        cp ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/include/*.h ${SYSROOT}/usr/include/$custom_destination_path
-    else
-        for file in ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/include/*.h;do
-            file=$(basename $file)
-            echo "Deleting  $file from sysroots"
-            find $SYSROOT/usr/include/ -name "$file" -type f -delete
-        done
-        cp ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/include/*.h $SYSROOT/usr/include/$custom_destination_path
-    fi
-    if $COMPILE_SKELETON;then
-        echo -e "Compiling $COMPONENT Skeleton\n"
-        cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT
-        if [[ $COMPONENT == "MfrHal" ]];then
-            make ${HAL_LIB_VERSION}=${!HAL_LIB_VERSION} MFRHAL_LIBS=$MFRHAL_LIB_NAME >> $LOG_FILE 2>&1
-        else
-            make ${HAL_LIB_VERSION}=${!HAL_LIB_VERSION} >> $LOG_FILE 2>&1
-        fi
-        echo -e "Copying $COMPONENT libs created by skeleton to sysroot"
-        mv *.so* $SYSROOT/usr/lib
-    fi
-}
-
-# Function: fetch_aamp
-# Description: Fetches and clones AAMP source code.
-# Parameters: $1 - Repository name
-#             $2 - AAMP tag name
-# Return: None
-fetch_aamp() 
-{
-    cd ${TDK_SOURCE_DIR}/RDK_Source
-    AAMP_TAG=$(cat meta-rdk-video/recipes-extended/aamp/$1_git.bb | grep $2 | cut -d "=" -f 2 | head -1 | awk '{$1=$1; gsub(/^"|"$/, ""); print}')
-    echo "AAMP_TAG: $AAMP_TAG"
-    git clone "https://code.rdkcentral.com/r/rdk/components/generic/$1" || exit 1 >> $LOG_FILE 2>&1
-    cd $1 ; git checkout $AAMP_TAG ; cd ../
-    mv $1 "$1_source"	
+    echo -e "Fetching from $header_file_custom_path"
+    cp ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/$header_file_custom_path/*.h ${SYSROOT}/usr/include
+    echo -e "Compiling $COMPONENT Skeleton\n"
+    cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT
+    make ${HAL_LIB_VERSION}=${!HAL_LIB_VERSION} >> $LOG_FILE 2>&1
+    echo -e "Copying $COMPONENT libs created by skeleton to sysroot"
+    mv *.so* $SYSROOT/usr/lib
 }
 
 # Function: compile_skeleton_libraries
@@ -792,106 +509,9 @@ fetch_aamp()
 compile_skeleton_libraries()
 {
     echo -e "Compiling TDK Libraries\n"
-    COMPILE_SKELETON=false
-    COMPILE_DUMMY_LIBS="WiFiHal PowerMgrHal DeepSleepHal DSHal IARMBus HdmiCec Bluetooth MfrHal WesterosHal Essos AudioCaptureMgr Graphics AAMP"
-    COMPILE_DUMMY_LIBS="$COMPILE_DUMMY_LIBS common_utilities rdklogger DeviceSettings IARMBus libsyswrapper NetSrvMgr "
-    COMPILE_DUMMY_LIBS="cJSON common_utilities libsyswrapper rdklogger Graphics WesterosHal Essos wdmp rfcapi DSHal"
-    if [[ $NPVS_PACKAGE == "TRUE" ]];then
-	COMPILE_DUMMY_LIBS="Graphics WesterosHal Essos DSHal"
-    fi
-    got_versions=false
-    if ! $got_versions;then
-         echo -e "Getting versions"
-         get_component_versions
-         got_versions=true
-    fi
+    COMPILE_DUMMY_LIBS="Graphics WesterosHal Essos"
     mkdir -p ${TDK_SOURCE_DIR}/RDK_Source
-    if [[ $COMPILE_DUMMY_LIBS == "*IARMBus*" ]];then
-        clone_and_move $SRC_IARMBUS $iarmbus_srcrev "iarmbus" "core/include"
-        clone_and_move $SRC_IARMBUS $iarmbus_srcrev "iarmbus" "core"
-    fi
-    COMPILE_SKELETON=true
     for COMPONENT in $COMPILE_DUMMY_LIBS; do
-        if [[ $COMPONENT == "WiFiHal" ]];then
-	    if [[ ! -f $SYSROOT/usr/lib/libwifihal.so.${WIFI_HAL_LIB_VERSION} ]];then
-                 clone_and_move $SRC_WIFI $SRC_WIFI_HAL_HEADER_REVISION $COMPONENT "WIFI_HAL_LIB_VERSION"
-            fi
-        fi
-	if [[ $COMPONENT == "PowerMgrHal" ]] || [[ $COMPONENT == "MfrHal" ]] || [[ $COMPONENT == "DeepSleepHal" ]] || [[ $COMPONENT == "IARMBus" ]];then
-	    if [ ! -d ${TDK_SOURCE_DIR}/RDK_Source/iarmmgrs_source ];then
-                 cd ${TDK_SOURCE_DIR}/RDK_Source
-                 echo -e "\nInstalling iarmmgrs_source"
-                 git clone $SRC_IARMMGRS 
-		 if [[ "$MIDDLEWARE_VERSION" != "DEFAULT" ]];then
-	             cd iarmmgrs;
-                     git checkout $iarmmgrs_srcrev >> $LOG_FILE 2>&1
-		     cd ..
-                 fi
-
-                 mv iarmmgrs iarmmgrs_source
-		 cp ${TDK_SOURCE_DIR}/RDK_Source/iarmmgrs_source/hal/include/pwrMgr.h $SYSROOT/usr/include
-		 cp ${TDK_SOURCE_DIR}/RDK_Source/iarmmgrs_source/mfr/include/mfr_temperature.h $SYSROOT/usr/include
-		 cp ${TDK_SOURCE_DIR}/RDK_Source/iarmmgrs_source/mfr/include/mfrTypes.h ${SYSROOT}/usr/include/
-		 cp ${TDK_SOURCE_DIR}/RDK_Source/iarmmgrs_source/power/pwrlogger.h $SYSROOT/usr/include
-                 cd ${TDK_SOURCE_DIR}
-	    fi
-	fi
-        if [[ $COMPONENT == "PowerMgrHal" ]];then
-            
-            find $SYSROOT/usr/include  -iname "plat_power.h" | while read -r file; do
-                 echo "Deleting $file"
-                 rm "$file"
-            done
-            find $SYSROOT/usr/lib -iname "libiarmmgrs-power-hal*" | while read -r file; do
-                 echo "Deleting $file"
-                 rm "$file"
-            done
-            cd ${TDK_SOURCE_DIR}/RDK_Source
-            echo -e "\nInstalling therm_mon.h in RDK_Source"
-	    cp iarmmgrs_source/hal/include/therm_mon.h $SYSROOT/usr/include
-            cp iarmmgrs_source/hal/include/therm_mon.h ${TDK_SOURCE_DIR}/PowerMgrHal
-            rm -rf ${TDK_SOURCE_DIR}/RDK_Source/iarmmgrs_source
-            clone_and_move $SRC_POWERMGR_HAL $SRC_POWERMGR_HAL_HEADER_REVISION $COMPONENT "PWRMGR_HAL_LIB_VERSION"
-        fi
-        if [[ $COMPONENT == "DeepSleepHal" ]];then
-            find $SYSROOT/usr/include  -iname "deepSleepMgr.h" | while read -r file; do
-                 echo "Deleting $file"
-                 rm "$file"
-            done
-            find $SYSROOT/usr/lib -iname "libiarmmgrs-deepsleep-hal*" | while read -r file; do
-                 echo "Deleting $file"
-                 rm "$file"
-            done
-            clone_and_move $SRC_DEEPSLEEP_HAL $SRC_DEEPSLEEP_HAL_HEADER_REVISION $COMPONENT "DEEPSLEEP_HAL_LIB_VERSION"
-        fi
-        if [[ $COMPONENT == "DSHal" ]];then
-            find $SYSROOT/usr/lib -iname "libds-hal*" | while read -r file; do
-                 echo "Deleting $file"
-                 rm "$file"
-            done
-	    if [[ ! -z $device_settings_version ]];then
-		 echo "device_settings_hal_header_version is set as $$device_settings_version"
-		 SRC_DS_HAL="\"$SRC_DS_HAL --branch '$device_settings_version'\""
-	    fi
-            clone_and_move $SRC_DS_HAL  $SRC_DS_HAL_HEADER_REVISION $COMPONENT "DS_HAL_LIB_VERSION"
-        fi
-        if [[ $COMPONENT == "HdmiCec" ]];then
-            find $SYSROOT/usr/include  -iname "hdmi_cec_driver.h" | while read -r file; do
-                 echo "Deleting $file"
-                 rm "$file"
-            done
-            find $SYSROOT/usr/lib -iname "libRCECHal*" | while read -r file; do
-                 echo "Deleting $file"
-                 rm "$file"
-            done
-            clone_and_move $SRC_HDMICEC_HAL $SRC_HDMICEC_HAL_HEADER_REVISION $COMPONENT "CEC_HAL_LIB_VERSION"
-        fi
-        if [[ $COMPONENT == "Bluetooth" ]];then
-            clone_and_move $SRC_BLUETOOTH_HAL $SRC_BLUETOOTH_HAL_HEADER_REVISION $COMPONENT "BLE_HAL_LIB_VERSION"
-        fi
-        if [[ $COMPONENT == "MfrHal" ]];then
-            clone_and_move $SRC_IARMMGRS $SRC_IARMMGRS_HAL_HEADER_REVISION $COMPONENT "MFR_HAL_LIB_VERSION" "mfr/include/"
-        fi
         if [[ $COMPONENT == "Graphics" ]];then
             #Installing EGL headers for Essos Compilation
             cd ${TDK_SOURCE_DIR}/RDK_Source
@@ -902,10 +522,10 @@ compile_skeleton_libraries()
             mkdir -p $SYSROOT/usr/include/EGL
             mkdir -p $SYSROOT/usr/include/KHR
 	    mkdir -p $SYSROOT/usr/include/GLES2
-            sudo cp  ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/interface/khronos/include/EGL/*.h $SYSROOT/usr/include/EGL/
-	    sudo cp  -r ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/interface $SYSROOT/usr/include/
-            sudo cp  ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/interface/khronos/include/KHR/khrplatform.h $SYSROOT/usr/include/KHR/
-	    sudo cp  ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/interface/khronos/include/GLES2/*.h $SYSROOT/usr/include/GLES2
+            cp  ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/interface/khronos/include/EGL/*.h $SYSROOT/usr/include/EGL/
+	    cp  -r ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/interface $SYSROOT/usr/include/
+            cp  ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/interface/khronos/include/KHR/khrplatform.h $SYSROOT/usr/include/KHR/
+	    cp  ${TDK_SOURCE_DIR}/RDK_Source/$repo_name/interface/khronos/include/GLES2/*.h $SYSROOT/usr/include/GLES2
             rm -rf ${TDK_SOURCE_DIR}/RDK_Source/$repo_name
 	fi
 	if [[ $COMPONENT == "Essos" ]];then
@@ -914,33 +534,12 @@ compile_skeleton_libraries()
         if [[ $COMPONENT == "WesterosHal" ]];then
             if [[ $PLATFORM == "BROADCOM" ]];then
                 clone_and_move $SRC_WESTEROS $SRC_WESTEROS_HAL_HEADER_REVISION "WesterosHal_BRCM" "WESTEROS_LIB_VERSION" "brcm/westeros-gl"
-		sudo cp -r ${TDK_SOURCE_DIR}/RDK_Source/westeros_source/test/brcm-em/include/wayland-egl.h $SYSROOT/usr/include/
+		cp -r ${TDK_SOURCE_DIR}/RDK_Source/westeros_source/test/brcm-em/include/wayland-egl.h $SYSROOT/usr/include/
             else
                 clone_and_move $SRC_WESTEROS $SRC_WESTEROS_HAL_HEADER_REVISION "WesterosHal_DRM" "WESTEROS_LIB_VERSION" "drm/westeros-gl"
-		sudo cp -r ${TDK_SOURCE_DIR}/RDK_Source/westeros_source/test/drm-em/include/wayland-egl.h $SYSROOT/usr/include/
+		cp -r ${TDK_SOURCE_DIR}/RDK_Source/westeros_source/test/drm-em/include/wayland-egl.h $SYSROOT/usr/include/
             fi
         fi
-        if [[ $COMPONENT == "AudioCaptureMgr" ]];then
-            clone_and_move $SRC_RMF_AUDIO_CAPTURE $SRC_RMF_AUDIO_CAPTURE_HAL_HEADER_REVISION $COMPONENT "AUDIO_CAPTURE_MGR_LIB_VERSION"
-        fi
-        if [[ $COMPONENT == "StorageManager" ]];then
-	    clone_and_move $SRC_STORAGE_MGR $SRC_STORAGE_MGR_HEADER_REVISION $COMPONENT "STMGR_LIB_VERSION" "refactored/include"
-        fi
-	if [[ $COMPONENT == "NetSrvMgr" ]];then
-	    cd ${TDK_SOURCE_DIR}/RDK_Source
-	    repo_name=$(basename "$SRC_NETSRVMGR" .git)
-	    if [ ! -d ${TDK_SOURCE_DIR}/RDK_Source/netsrvmgr ];then
-	        git clone  $SRC_NETSRVMGR >> $LOG_FILE 2>&1
-	        cd $repo_name
-	        if [[ $SRC_NETSRVMGR_HEADER_REVISION != "DEFAULT" ]];then
-                    git checkout $SRC_NETSRVMGR_HEADER_REVISION >> $LOG_FILE 2>&1
-                fi
-		cd ..
-	    fi
-	    cd ${TDK_SOURCE_DIR}/RDK_Source/$repo_name
-	    cp src/main/include/*.h  $SYSROOT/usr/include/
-	    cp src/services/wifi/include/*.h  $SYSROOT/usr/include/
-	fi
         if [[ $COMPONENT == "Graphics" ]];then
 	    if [ ! -d "${TDK_SOURCE_DIR}/RDK_Source/westeros_source" ];then
                 cd ${TDK_SOURCE_DIR}/RDK_Source/
@@ -953,159 +552,24 @@ compile_skeleton_libraries()
 		cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT
             fi
 	    if [[ $PLATFORM == "BROADCOM" ]];then
-		sudo cp -r ${TDK_SOURCE_DIR}/RDK_Source/westeros_source/test/brcm-em/include/*.h $SYSROOT/usr/include/
+		cp -r ${TDK_SOURCE_DIR}/RDK_Source/westeros_source/test/brcm-em/include/*.h $SYSROOT/usr/include/
 	    else
-		sudo cp -r ${TDK_SOURCE_DIR}/RDK_Source/westeros_source/test/drm-em/include/*.h $SYSROOT/usr/include/
+		cp -r ${TDK_SOURCE_DIR}/RDK_Source/westeros_source/test/drm-em/include/*.h $SYSROOT/usr/include/
 	    fi
 	    cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT
             make  >> $LOG_FILE 2>&1
             #find and delete GLESv2 wayland-egl EGL
-            sudo mv *.so* $SYSROOT/usr/lib/
+            mv *.so* $SYSROOT/usr/lib/
 	    cd ${TDK_SOURCE_DIR}/RDK_Source/westeros_source/simpleshell/protocol
 	    wayland-scanner client-header < simpleshell.xml > simpleshell-client-protocol.h
 	    wayland-scanner server-header < simpleshell.xml > simpleshell-server-protocol.h
             wayland-scanner  public-code < simpleshell.xml > simpleshell-protocol.c
-	    sudo cp simpleshell-client-protocol.h $SYSROOT/usr/include/
-	    sudo cp simpleshell-server-protocol.h $SYSROOT/usr/include/
+	    cp simpleshell-client-protocol.h $SYSROOT/usr/include/
+	    cp simpleshell-server-protocol.h $SYSROOT/usr/include/
 	    cd ${TDK_SOURCE_DIR}/RDK_Libraries/Westeros_SimpleShell
 	    make
-	    sudo cp -a lib* $SYSROOT/usr/lib/
+	    cp -a lib* $SYSROOT/usr/lib/
 	    cd -
-	fi
-	if [[ $COMPONENT == "IARMBus" ]];then
-	    cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT
-	    sudo cp ${TDK_SOURCE_DIR}/RDK_Source/iarmmgrs_source/sysmgr/include/sysMgr.h $SYSROOT/usr/include/
-            make IARMBUS_LIB_VERSION=${IARMBUS_LIB_VERSION} >> $LOG_FILE 2>&1
-	    sudo mv *.so* $SYSROOT/usr/lib/
-	fi
-        if [[ $COMPONENT == "AAMP" ]];then 
-	    cd ${TDK_SOURCE_DIR}/RDK_Source
-	    git clone $SRC_AAMP
-	    mv aamp aamp_source
-	    cd aamp_source
-            if [[ "$MIDDLEWARE_VERSION" != "DEFAULT" ]];then
-                git checkout $aamp_srcrev >> $LOG_FILE 2>&1
-            fi
-            cd ..
-	    sudo mv ${TDK_SOURCE_DIR}/RDK_Source/aamp_source/Aamp*.h $SYSROOT/usr/include/
-	    sudo mv ${TDK_SOURCE_DIR}/RDK_Source/aamp_source/main_aamp.h $SYSROOT/usr/include/
-	    sudo mv ${TDK_SOURCE_DIR}/RDK_Source/aamp_source/Accessibility.hpp $SYSROOT/usr/include/
-	    sudo mv ${TDK_SOURCE_DIR}/RDK_Source/aamp_source/subtitle/*.h $SYSROOT/usr/include/
-	    sudo mv ${TDK_SOURCE_DIR}/RDK_Source/aamp_source/drm/*.h $SYSROOT/usr/include/
-	    sudo mv ${TDK_SOURCE_DIR}/RDK_Source/aamp_source/drm/helper/*.h $SYSROOT/usr/include/
-	    sudo mv ${TDK_SOURCE_DIR}/RDK_Source/aamp_source/downloader/*.h $SYSROOT/usr/include/
-	    sudo mv ${TDK_SOURCE_DIR}/RDK_Source/aamp_source/closedcaptions/*.h $SYSROOT/usr/include/
-	    sudo mv ${TDK_SOURCE_DIR}/RDK_Source/aamp_source/tsb/api/*.h $SYSROOT/usr/include/
-            sudo mv ${TDK_SOURCE_DIR}/RDK_Source/aamp_source/support/aampmetrics/*.h $SYSROOT/usr/include/
-            sudo mv ${TDK_SOURCE_DIR}/RDK_Source/aamp_source/support/aampabr/*.h $SYSROOT/usr/include/
-
-	    cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT
-            make >> $LOG_FILE 2>&1
-            sudo mv *.so* $SYSROOT/usr/lib/
-	fi
-	if [[ $COMPONENT == "cJSON" ]];then
-	    cd ${TDK_SOURCE_DIR}/RDK_Source/
-	    git clone $SRC_CJSON >> $LOG_FILE 2>&1
-	    mkdir -p $SYSROOT/usr/include/cjson
-	    cp cJSON/*.h $SYSROOT/usr/include/cjson
-	fi
-	if [[ $COMPONENT == "Util_linux" ]];then
-            cd ${TDK_SOURCE_DIR}/RDK_Source/
-	    git clone $SRC_UTIL_LINUX >> $LOG_FILE 2>&1
-	    sudo mkdir -p $SYSROOT/usr/include/uuid
-	    sudo cp util-linux/libuuid/src/uuid.h $SYSROOT/usr/include/uuid  
-	fi
-	if [[ $COMPONENT == "DeviceSettings" ]];then
-	    cd ${TDK_SOURCE_DIR}/RDK_Source
-	    git clone $SRC_DS
-            mv devicesettings devicesettings_source
-	    cd devicesettings_source
-	    if [[ "$MIDDLEWARE_VERSION" != "DEFAULT" ]];then
-                git checkout $device_settings_srcrev
-            fi
-	    cd ..
-	    sudo cp devicesettings_source/ds/include/*.hpp $SYSROOT/usr/include/
-	    sudo cp devicesettings_source/ds/*.hpp $SYSROOT/usr/include/
-	    cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT
-            make DS_LIB_VERSION=${DS_LIB_VERSION} >> $LOG_FILE 2>&1
-	    sudo mv *.so* $SYSROOT/usr/lib/
-	fi
-	if [[ $COMPONENT == "libsyswrapper" ]];then
-	    cd ${TDK_SOURCE_DIR}/RDK_Source
-	    git clone $SRC_LIBSYSWRAPPER libsyswrapper_source
-	    cd libsyswrapper_source
-	    if [[ "$MIDDLEWARE_VERSION" != "DEFAULT" ]];then
-	        git checkout $libsyswrapper_srcrev 
-	    fi
-            cp source/secure_wrapper.h $SYSROOT/usr/include/
-	    cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT
-	    make LIBSYSWRAPPER_LIB_VERSION=${LIBSYSWRAPPER_LIB_VERSION} >> $LOG_FILE 2>&1
-            mv *.so* $SYSROOT/usr/lib/
-        fi
-	if [[ $COMPONENT == "common_utilities" ]];then
-            cd ${TDK_SOURCE_DIR}/RDK_Source
-            git clone $SRC_COMMONUTILITIES common_utilities_source >> $LOG_FILE 2>&1
-            cd common_utilities_source
-	    if [[ "$MIDDLEWARE_VERSION" != "DEFAULT" ]];then
-                git checkout $common_utilities_srcrev >> $LOG_FILE 2>&1
-	    fi
-            cp utils/rdkv_cdl_log_wrapper.h $SYSROOT/usr/include/
-	    cp parsejson/json_parse.h $SYSROOT/usr/include/
-	    cp dwnlutils/*.h $SYSROOT/usr/include/
-
-
-	    #fwutils compilation
-            cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT/fwutils/
-            make FWUTILS_LIB_VERSION=${FWUTILS_LIB_VERSION} >> $LOG_FILE 2>&1
-            mv *.so* $SYSROOT/usr/lib/
-
-	    #parsejson compilation
-            cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT/parsejson/
-            make PARSEJSON_LIB_VERSION=${PARSEJSON_LIB_VERSION} >> $LOG_FILE 2>&1
-            mv *.so* $SYSROOT/usr/lib/
-
-	    #dwnlutils compilation
-	    cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT/dwnlutils/
-	    make DWNLUTILS_LIB_VERSION=${DWNLUTILS_LIB_VERSION} >> $LOG_FILE 2>&1
-	    mv *.so* $SYSROOT/usr/lib/
-        fi
-	if [[ $COMPONENT == "rdklogger" ]];then
-	    cd ${TDK_SOURCE_DIR}/RDK_Source
-	    git clone $SRC_RDKLOGGER rdklogger_source >> $LOG_FILE 2>&1
-            cd rdklogger_source/
-            find . -type f -name "*.h" -exec cp {} $SYSROOT/usr/include/ \;
-	    cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT
-	    make
-	    mv *.so* $SYSROOT/usr/lib/
-	fi
-	if [[ $COMPONENT == "wdmp" ]];then
-	    echo "Compiling wdmp"
-	    git clone $SRC_WDMP_C wdmp-c_source >> $LOG_FILE 2>&1
-            cd wdmp-c_source/
-            git checkout f9f687b6b4b10c2b72341e792a64334f0a409848 >> $LOG_FILE 2>&1
-            git clone $SRC_META_RDK_VIDEO
-            if [[ "$MIDDLEWARE_VERSION" != "DEFAULT" ]];then
-                cd meta-rdk-video
-                git checkout $MIDDLEWARE_VERSION
-                cd ..
-            fi
-            cp meta-rdk-video/recipes-support/wdmp-c/files/wdmp-c.patch .
-            patch -p1 < wdmp-c.patch
-            mkdir -p "$SYSROOT/usr/include/wdmp-c"
-            find . -type f -name "wdmp-c.h" -exec cp {} "$SYSROOT/usr/include/wdmp-c" \;
-            cd ..; rm -rf wdmp-c_source/
-	fi
-	if [[ $COMPONENT == "rfcapi" ]];then
-	    echo "Compiling rfcapi"
-	    cd ${TDK_SOURCE_DIR}/RDK_Source
-	    git clone $SRC_RFCAPI rfcapi_source >> $LOG_FILE 2>&1
-	    cd rfcapi_source/
-	    git checkout $rfc_srcrev
-	    cp rfcapi/rfcapi.h $SYSROOT/usr/include/
-
-	    cd ${TDK_SOURCE_DIR}/RDK_Libraries/$COMPONENT
-	    make RFCAPI_LIB_VERSION=${RFCAPI_LIB_VERSION} >> $LOG_FILE 2>&1
-	    mv *.so* $SYSROOT/usr/lib/
 	fi
     done
     rm -rf  ${TDK_SOURCE_DIR}/RDK_Source
@@ -1138,55 +602,6 @@ parse_vkmark_bb() {
 
     echo "SRC_VKMARK=\"${SRC_VKMARK}\""
     echo "SRCREV_VKMARK=\"${SRCREV_VKMARK}\""
-}
-
-parse_project_line() {
-    local line="$1"
-
-    local name
-    local revision
-    local remote
-    local tag
-    local repo_url
-    local repo_short_name
-
-    # Extract attributes
-    name=$(echo "$line" | sed -n 's/.*name="\([^"]*\)".*/\1/p')
-    revision=$(echo "$line" | sed -n 's/.*revision="\([^"]*\)".*/\1/p')
-    remote=$(echo "$line" | sed -n 's/.*remote="\([^"]*\)".*/\1/p')
-
-    # Normalize revision
-    case "$revision" in
-        refs/tags/*)
-            tag="${revision#refs/tags/}"
-            ;;
-        refs/heads/*)
-            tag="${revision#refs/heads/}"
-            ;;
-        *)
-            tag="$revision"
-            ;;
-    esac
-
-    # Repo short name (last part after /)
-    repo_short_name="${name##*/}"
-
-    # Build repo URL
-    case "$remote" in
-        rdkcentral)
-            repo_url="https://github.com/rdkcentral/${repo_short_name}"
-            ;;
-        cmf)
-            repo_url="https://code.rdkcentral.com/r/${name}"
-            ;;
-        *)
-            echo "Unknown remote: $remote"
-            return 1
-            ;;
-    esac
-
-    # Return pipe-separated values
-    echo "${repo_short_name}|${tag}|${repo_url}"
 }
 
 compile_vkmark()
@@ -1909,93 +1324,235 @@ compile_vkcube()
 # vkcube code end
 ##########################################################
 
+build_firebolt_native()
+{
+    if [[ "$ENABLE_FIREBOLT_NATIVE" != "TRUE" ]]; then
+        return 0
+    fi
+
+    local firebolt_dir="${TDK_SOURCE_DIR}/Firebolt_Native"
+    local built_binary="${firebolt_dir}/firebolt-native"
+    local artifact_dir="${ROOT_DIR}/.firebolt-native-artifact"
+
+    if [[ -f "${firebolt_dir}/.libs/firebolt-native" ]]; then
+        built_binary="${firebolt_dir}/.libs/firebolt-native"
+    fi
+    if [[ ! -f "${built_binary}" ]]; then
+        echo "ERROR: Firebolt Native build did not produce ${built_binary}" >&2
+        return 1
+    fi
+
+    mkdir -p "${artifact_dir}" || {
+        echo "ERROR: could not create Firebolt Native artifact directory ${artifact_dir}" >&2
+        return 1
+    }
+    FIREBOLT_NATIVE_ARTIFACT="${artifact_dir}/firebolt-native"
+    if ! cp -p "${built_binary}" "${FIREBOLT_NATIVE_ARTIFACT}"; then
+        echo "ERROR: could not save the Firebolt Native build artifact." >&2
+        return 1
+    fi
+    echo "Firebolt Native build complete: ${FIREBOLT_NATIVE_ARTIFACT}"
+}
+
+prepare_firebolt_native_deps()
+{
+    if [[ "$ENABLE_FIREBOLT_NATIVE" != "TRUE" ]]; then
+        return 0
+    fi
+
+    local utilities_source="${ROOT_DIR}/../fireboltNativeUtilities"
+    local sysroot="${SDKTARGETSYSROOT:-$SYSROOT}"
+    local temp_dir
+    local need_gtest=false
+    local need_headers=false
+
+    if ! { compgen -G "${sysroot}/usr/lib/libgtest.*" >/dev/null \
+           || compgen -G "${sysroot}/usr/lib64/libgtest.*" >/dev/null; } \
+       || [[ ! -f "${sysroot}/usr/include/gtest/gtest.h" ]]; then
+        need_gtest=true
+    fi
+    if [[ ! -f "${sysroot}/usr/include/firebolt/firebolt.h" \
+          || ! -f "${sysroot}/usr/include/firebolt/config.h" ]]; then
+        need_headers=true
+    fi
+    if [[ "${need_gtest}" == false && "${need_headers}" == false ]]; then
+        return 0
+    fi
+
+    if [[ ! -f "${utilities_source}/build-gtest.sh" \
+          || ! -f "${utilities_source}/build-firebolt-headers.sh" ]]; then
+        echo "ERROR: Firebolt Native dependency scripts not found at ${utilities_source}" >&2
+        return 1
+    fi
+    temp_dir="$(mktemp -d "${ROOT_DIR}/.firebolt-native-deps.XXXXXX")" || {
+        echo "ERROR: could not create a temporary Firebolt Native dependency directory." >&2
+        return 1
+    }
+    cp -p "${utilities_source}"/build*.sh "${temp_dir}/" || {
+        rm -rf "${temp_dir}"
+        return 1
+    }
+
+    if [[ "${need_gtest}" == true ]]; then
+        echo "Installing GoogleTest into the sysroot for Firebolt Native"
+        if ! (cd "${temp_dir}" && bash ./build-gtest.sh) >> "$LOG_FILE" 2>&1; then
+            echo "ERROR: GoogleTest build failed (see ${LOG_FILE})." >&2
+            rm -rf "${temp_dir}"
+            return 1
+        fi
+    fi
+    if [[ "${need_headers}" == true ]]; then
+        echo "Installing Firebolt headers into the sysroot for Firebolt Native"
+        echo "  firebolt-cpp-client: ${FIREBOLT_CPP_CLIENT:-develop}, firebolt-cpp-transport: ${FIREBOLT_CPP_TRANSPORT:-develop}"
+        if ! (cd "${temp_dir}" && FIREBOLT_CPP_CLIENT="${FIREBOLT_CPP_CLIENT:-}" \
+                FIREBOLT_CPP_TRANSPORT="${FIREBOLT_CPP_TRANSPORT:-}" \
+                bash ./build-firebolt-headers.sh) >> "$LOG_FILE" 2>&1; then
+            echo "ERROR: Firebolt headers install failed (see ${LOG_FILE})." >&2
+            rm -rf "${temp_dir}"
+            return 1
+        fi
+    fi
+    rm -rf "${temp_dir}"
+}
+
+generate_firebolt_skeleton()
+{
+    if [[ "$ENABLE_FIREBOLT_NATIVE" != "TRUE" ]]; then
+        return 0
+    fi
+
+    local out_dir="${ROOT_DIR}/.firebolt-skeleton"
+    local gen_dir="${out_dir}/generated"
+    local sysroot="${SDKTARGETSYSROOT:-$SYSROOT}"
+    local client_inc="${sysroot}/usr/include"
+    local header="${client_inc}/firebolt/firebolt.h"
+    local config_h_in="${client_inc}/firebolt/config.h.in"
+    local soname="${FIREBOLT_SONAME:-libFireboltClient.so.0}"
+    local instance_re='static[[:space:]]+.*Instance[[:space:]]*\([[:space:]]*\)[[:space:]]*;'
+    local accessor_class accessor_ns
+
+    if [[ ! -f "${header}" ]]; then
+        echo "ERROR: Firebolt headers not found at ${header}" >&2
+        return 1
+    fi
+    if ! grep -Eq "${instance_re}" "${header}"; then
+        echo "ERROR: no 'static ... Instance();' declaration found in ${header}" >&2
+        return 1
+    fi
+
+    rm -rf "${out_dir}"
+    mkdir -p "${gen_dir}/firebolt" || return 1
+
+    cat > "${gen_dir}/firebolt/client_export.h" <<'EOF'
+#ifndef FIREBOLTCLIENT_EXPORT_H
+#define FIREBOLTCLIENT_EXPORT_H
+
+#ifdef FIREBOLTCLIENT_STATIC_DEFINE
+#  define FIREBOLTCLIENT_EXPORT
+#  define FIREBOLTCLIENT_NO_EXPORT
+#else
+#  ifndef FIREBOLTCLIENT_EXPORT
+#    define FIREBOLTCLIENT_EXPORT __attribute__((visibility("default")))
+#  endif
+#  ifndef FIREBOLTCLIENT_NO_EXPORT
+#    define FIREBOLTCLIENT_NO_EXPORT __attribute__((visibility("hidden")))
+#  endif
+#endif
+
+#ifndef FIREBOLTCLIENT_DEPRECATED
+#  define FIREBOLTCLIENT_DEPRECATED __attribute__ ((__deprecated__))
+#endif
+
+#ifndef FIREBOLTCLIENT_DEPRECATED_EXPORT
+#  define FIREBOLTCLIENT_DEPRECATED_EXPORT FIREBOLTCLIENT_EXPORT FIREBOLTCLIENT_DEPRECATED
+#endif
+
+#ifndef FIREBOLTCLIENT_DEPRECATED_NO_EXPORT
+#  define FIREBOLTCLIENT_DEPRECATED_NO_EXPORT FIREBOLTCLIENT_NO_EXPORT FIREBOLTCLIENT_DEPRECATED
+#endif
+
+#endif /* FIREBOLTCLIENT_EXPORT_H */
+EOF
+
+    if [[ -f "${config_h_in}" ]]; then
+        sed 's/@FIREBOLT_LEGACY_RPC_V1@/false/g' "${config_h_in}" > "${gen_dir}/firebolt/config.h"
+    elif [[ ! -f "${client_inc}/firebolt/config.h" ]]; then
+        echo "ERROR: neither ${config_h_in} nor ${client_inc}/firebolt/config.h found." >&2
+        return 1
+    fi
+
+    accessor_class="$(awk -v re="${instance_re}" '
+        /(^|[^A-Za-z0-9_])(class|struct)[[:space:]]/ {
+            line = $0
+            sub(/.*(class|struct)[[:space:]]+/, "", line)
+            sub(/[{:;].*$/, "", line)
+            gsub(/[[:space:]]+$/, "", line)
+            n = split(line, toks, /[[:space:]]+/)
+            if (n >= 1 && toks[n] != "") last = toks[n]
+        }
+        $0 ~ re { print last; exit }
+    ' "${header}" 2>/dev/null)"
+
+    accessor_ns="$(awk -v re="${instance_re}" '
+        match($0, /namespace[[:space:]]+[A-Za-z_][A-Za-z0-9_]*/) {
+            n = substr($0, RSTART, RLENGTH)
+            sub(/namespace[[:space:]]+/, "", n)
+            ns = (ns == "") ? n : ns "::" n
+        }
+        $0 ~ re { print ns; exit }
+    ' "${header}" 2>/dev/null)"
+
+    accessor_class="${accessor_class:-IFireboltAccessor}"
+    accessor_ns="${accessor_ns:-Firebolt}"
+
+    cat > "${out_dir}/firebolt_client_skeleton.cpp" <<EOF
+#include <firebolt/firebolt.h>
+#include <cstdlib>
+
+namespace ${accessor_ns}
+{
+decltype(${accessor_class}::Instance()) ${accessor_class}::Instance()
+{
+    std::abort();
+}
+} // namespace ${accessor_ns}
+EOF
+
+    if ! ${CXX:-g++} -std=c++17 -fPIC -O2 -Wno-psabi \
+        -I"${gen_dir}" -I"${client_inc}" \
+        -shared -Wl,-soname,"${soname}" \
+        "${out_dir}/firebolt_client_skeleton.cpp" \
+        -o "${out_dir}/${soname}" >> "$LOG_FILE" 2>&1; then
+        echo "ERROR: Firebolt skeleton library build failed (see ${LOG_FILE})." >&2
+        return 1
+    fi
+    ln -sf "${soname}" "${out_dir}/libFireboltClient.so"
+
+    mkdir -p "${sysroot}/usr/lib" "${client_inc}/firebolt" || return 1
+    if ! cp -p "${out_dir}/${soname}" "${sysroot}/usr/lib/" \
+        || ! ln -sf "${soname}" "${sysroot}/usr/lib/libFireboltClient.so" \
+        || ! cp -p "${gen_dir}/firebolt/client_export.h" "${client_inc}/firebolt/"; then
+        echo "ERROR: could not install the Firebolt skeleton into ${sysroot}." >&2
+        return 1
+    fi
+    if [[ -f "${gen_dir}/firebolt/config.h" && ! -f "${client_inc}/firebolt/config.h" ]]; then
+        cp -p "${gen_dir}/firebolt/config.h" "${client_inc}/firebolt/" || return 1
+    fi
+    rm -rf "${out_dir}"
+    echo "Installed Firebolt skeleton ${soname} into ${sysroot}/usr/lib"
+}
+
 compile_tdkv()
 {
     echo -e "Configuring TDK with toolchain \n"
     echo -e "TDK_SOURCE_DIR : $TDK_SOURCE_DIR"
-    cd ${TDK_SOURCE_DIR}
-    sed -i '/PKG_CHECK_MODULES/d' configure.ac
-    sudo autoreconf -i >> $LOG_FILE 2>&1
-    if [[ $PLATFORM == "RPI" ]];then
-	CONFIGURE_OPTIONS_VA=""
-	FLAGS_VA=""
-    fi
-    CONF_DEVICE=CONFIGURE_OPTIONS_$DEVICE_TYPE
-    CONF_OPTIONS="${!CONF_DEVICE} $DISTRO_CONFIGURE $CONFIGURE_OPTIONS_VA  $CONFIGURE_OPTIONS_COMPONENTS"
-    if [[ $NPVS_PACKAGE == "TRUE" ]];then
-        CONF_OPTIONS=" --enable-npvsPackage --enable-tdkgraphics --enable-graphicstestapps"
-	echo "NPVS Package compilation enabled"
-    fi
-    if [[ $CONF_OPTIONS == *"enable-powermgrhal"* ]] || [[ $CONF_OPTIONS == *"enable-rdkfwupdater"* ]];then
-	get_component_versions
-    fi
-    if [[ $CONF_OPTIONS == *"enable-powermgrhal"* ]];then
-	echo -e "PowerMgrhal compilation is enabled\n"
-	git clone $SRC_IARMMGRS  >> $LOG_FILE 2>&1
-	cd iarmmgrs ; git checkout $iarmmgrs_srcrev >> $LOG_FILE 2>&1; cd ..
-
-	mkdir -p PowerMgrHal_stub/src/iarmmgr_source/power/
-	cp iarmmgrs/power/therm_mon.c PowerMgrHal_stub/src/iarmmgr_source/power/therm_mon.c
-	rm -rf iarmmgrs
-    fi
-    if [[ $CONF_OPTIONS == *"enable-rdkfwupdater"* ]];then
-	echo -e "rdkfwupdater compilation is enabled\n"
-
-	cd RDK_fwupdater_stub/src
-	if [  ! -d "rdkfwupdater_source" ];then
-	    git clone $SRC_RDKFWUPDATER rdkfwupdater_source >> $LOG_FILE 2>&1
-	    cd rdkfwupdater_source/
-	    if [[ "$MIDDLEWARE_VERSION" != "DEFAULT" ]];then
-	        git checkout $rdkfw_srcrev >> $LOG_FILE 2>&1
-	    fi
-	    rm NEWS AUTHORS ChangeLog
-	    find . -type f -name "*.h" -exec cp {} ${SYSROOT}/usr/include/ \;
-	    cd ..
-	fi
-
-	git clone $SRC_COMMONUTILITIES common_utilties_source >> $LOG_FILE 2>&1
-        cd common_utilties_source/
-	if [[ "$MIDDLEWARE_VERSION" != "DEFAULT" ]];then
-            git checkout $common_utilities_srcrev >> $LOG_FILE 2>&1
-	fi
-	find . -type f -name "*.h" -exec cp {} $SYSROOT/usr/include/ \;
-	cd ..; rm -rf common_utilties_source/
-
-	git clone $SRC_RFC rfc_source >> $LOG_FILE 2>&1
-	cd rfc_source/
-        if [[ "$MIDDLEWARE_VERSION" != "DEFAULT" ]];then
-            git checkout $rfc_srcrev >> $LOG_FILE 2>&1
-        fi
-        find . -type f -name "rfcapi.h" -exec cp {} $SYSROOT/usr/include/ \;
-        cd ..; rm -rf rfc_source/
-
-	git clone $SRC_RDKLOGGER rdklogger_source >> $LOG_FILE 2>&1
-	cd rdklogger_source/
-	find . -type f -name "*.h" -exec cp {} $SYSROOT/usr/include/ \;
-	cd ..; rm -rf rdklogger_source/
-
-	git clone $SRC_WDMP_C wdmp-c_source >> $LOG_FILE 2>&1
-	cd wdmp-c_source/
-	git checkout f9f687b6b4b10c2b72341e792a64334f0a409848 >> $LOG_FILE 2>&1
-        git clone $SRC_META_RDK_VIDEO
-	if [[ "$MIDDLEWARE_VERSION" != "DEFAULT" ]];then
-	    cd meta-rdk-video
-            git checkout $MIDDLEWARE_VERSION
-	    cd ..
-        fi
-	cp meta-rdk-video/recipes-support/wdmp-c/files/wdmp-c.patch .
-	patch -p1 < wdmp-c.patch
-	mkdir -p "$SYSROOT/usr/include/wdmp-c"
-	find . -type f -name "wdmp-c.h" -exec cp {} "$SYSROOT/usr/include/wdmp-c" \;
-	cd ..; rm -rf wdmp-c_source/
-
-	cd ${TDK_SOURCE_DIR}
-    fi
-    echo $CONF_OPTIONS
-    ./configure $CONF_OPTIONS CXXFLAGS="$FLAGS_VA $FLAGS_HAL" --host=arm-none-linux-gnueabihf --prefix=/usr --with-sysroot=$SYSROOT >> $LOG_FILE 2>&1
+    cd "$TDK_SOURCE_DIR"
+    PATH="/usr/bin:/bin" autoreconf -i >> "$LOG_FILE" 2>&1
+    CONF_OPTIONS=(--enable-npvsPackage --enable-tdkgraphics --enable-firebolt-native)
+    echo "Configured options: ${CONF_OPTIONS[*]}"
+    ./configure "${CONF_OPTIONS[@]}" --host="$TARGET_HOST" --prefix=/usr --with-sysroot="$SYSROOT" >> $LOG_FILE 2>&1
     echo -e "Compiling TDK \n"
-    make PWRMGRHAL_FLAGS="$PWRMGRHAL_FLAGS" PWRMGRHAL_LIBS="$PWRMGRHAL_LIBS" MFRHAL_LIBS="$MFRHAL_LIBS"  WIFIHAL_LIBS="$WIFIHAL_LIBS" HDMICECHAL_LIBS="$HDMICECHAL_LIBS" \
-	 DEEPSLEEPHAL_FLAGS="$DEEPSLEEPHAL_FLAGS" HDMICECHAL_FLAGS="$HDMICECHAL_FLAGS" >> $LOG_FILE 2>&1
+    make >> $LOG_FILE 2>&1
     if [ $? -eq 0 ]; then
         echo -e "\e[1;42m COMPILE TDKV : SUCCESS \e[0m \n" 2>&1 | tee -a $LOG_FILE
     else
@@ -2005,28 +1562,25 @@ compile_tdkv()
     cd ../
 }
 
-modify_tdk_files()
-{
-    cd $ROOT_DIR/$DIR_TDK
-    if ! grep -q  "TDK_OFFPLANT" tdk.service;then
-        sed -e "s@\[Service\]@\[Service\]\nEnvironment=\"TDK_OFFPLANT=TRUE\"\nExecStartPre=\/bin\/sh -c \'touch /tmp/estbconfigsettings.bin\'\nExecStartPre=\/bin\/sh -c \'touch /tmp/ip_acquired\'\nExecStartPost=\/bin\/sh -c \'touch /tmp/estb_ipv4\'@" -i tdk.service
-    fi
-    if [[ $PLATFORM == "RPI" ]];then
-        if ! grep  -q "westerossink-ioctl" agent/scripts/uploadLogs.sh;then
-            sed -i -e "22a sed -i \'/westerossink-ioctl/d\' \$1" agent/scripts/uploadLogs.sh
-        fi
-    fi
-
-    cd ../
-}
-
 pack_tdkv()
 {
     echo -e "Pack all required tdk libs and bins\n" 2>&1 | tee -a $LOG_FILE
     cd $ROOT_DIR
-    mkdir -p TDK_Package/var/TDK
     mkdir -p TDK_Package/usr/lib
     mkdir -p TDK_Package/usr/bin
+    if [[ "$ENABLE_FIREBOLT_NATIVE" == "TRUE" ]]; then
+        if [[ -z "$FIREBOLT_NATIVE_ARTIFACT" || ! -f "$FIREBOLT_NATIVE_ARTIFACT" ]]; then
+            echo "ERROR: Firebolt Native was enabled but its build artifact is missing." >&2
+            return 1
+        fi
+        if ! mkdir -p TDK_Package/opt \
+            || ! cp -p "$FIREBOLT_NATIVE_ARTIFACT" TDK_Package/opt/firebolt-native \
+            || ! chmod 0755 TDK_Package/opt/firebolt-native; then
+            echo "ERROR: could not add Firebolt Native to TDK_Package/opt." >&2
+            return 1
+        fi
+        echo "Firebolt Native binary packaged at TDK_Package/opt/firebolt-native"
+    fi
     if [ -f "icrypto_bins.tar.gz" ];then
 	echo -e "iCrypto test binaries found"
 	cp icrypto_bins.tar.gz TDK_Package/usr/bin
@@ -2076,76 +1630,32 @@ pack_tdkv()
 	cp $VULKAN_TOOLS_DIR/cube/vkcube $ROOT_DIR/TDK_Package/usr/bin
 	rm -rf $VULKAN_TOOLS_DIR
     fi
-    if [[ $NPVS_PACKAGE != "TRUE" ]];then
-        mkdir -p TDK_Package/var/TDK/scripts
-        mkdir -p TDK_Package/var/TDK/opensourcecomptest
-        mkdir -p TDK_Package/lib/systemd/system
-        mkdir -p TDK_Package/lib/rdk
-
-        cd $DIR_TDK
-        #Copy all the stub libraries and binaries
-        mkdir -p temp 
-        cp $(grep -rIL . | grep -vE 'dirstamp|stub\.a|gitignore|\.o|\.git') temp
-        find ./ -iname *.profile -exec cp {} temp \;
-        find ./ -iname *.config -exec cp {} temp \;
-        find ./ -iname "*.sh" -exec cp {} temp \;
-        find ./ -iname *.service -exec cp {} temp \;
-
-        cd temp;rm $EXCLUDE_LIST; cd ../
-        mv temp/lib* ../TDK_Package/usr/lib
-        mv temp/tdk.service ../TDK_Package/lib/systemd/system
-        chmod +x temp/tdkstartup.sh
-        chmod +x temp/tdkstop.sh
-        mv temp/tdkstartup.sh ../TDK_Package/lib/rdk
-        mv temp/tdkstop.sh ../TDK_Package/lib/rdk
-        mv temp/ExecuteSuite.sh ../TDK_Package/var/TDK/opensourcecomptest
-
-        mv temp/*.profile ../TDK_Package/var/TDK
-        mv temp/*.config ../TDK_Package/var/TDK
-        mv temp/*.sh ../TDK_Package/var/TDK
-        if [ -f temp/netsrvmgr_test_module_pre-script.sh ]; then
-            mv temp/netsrvmgr_test_module_pre-script.sh ../TDK_Package/var/TDK/scripts
-        fi
-    
-        mv temp/* ../TDK_Package/usr/bin
-        rm -rf temp
-        cp -av ../$DIR_JSONRPC/build/lib/* ../TDK_Package/usr/lib >> $LOG_FILE 2>&1
-    else
-        cd $DIR_TDK
-    fi
-
+    cd "$DIR_TDK"
     cp -av ../json_temp/* ../TDK_Package/usr/lib/ >> $LOG_FILE 2>&1
-    
-    if [[ $NPVS_PACKAGE != "TRUE" ]];then
-        #Copy all the shell scripts and config files along with tdk service
-        cp agent/scripts/* ../TDK_Package/var/TDK
-    else
-	mkdir -p ../TDK_Package/opt/TDK/
-	rm -rf ../TDK_Package/var/TDK/
-	cp MediaPipelineTests_stub/tdk_mediapipelinetests ../TDK_Package/usr/bin/
-	cp MediaPipelineTests_stub/tdk_mediapipelinetests_trickplay ../TDK_Package/usr/bin/
-	cp Graphics_TestApplications/Essos_TDKTestApp ../TDK_Package/usr/bin
-        cp Graphics_TestApplications/.libs/Westeros_TDKTestApp ../TDK_Package/usr/bin
-	cp scripts/RunGraphicsTDKTest.sh ../TDK_Package/opt/TDK
-	cp Graphics_TestApplications/tiles_benchmark ../TDK_Package/usr/bin
-        cp Graphics_TestApplications/motion_benchmark ../TDK_Package/usr/bin
-        cp Graphics_TestApplications/vkmultithread ../TDK_Package/usr/bin
-	cp Graphics_TestApplications/oglmultithread ../TDK_Package/usr/bin
-        cp Graphics_TestApplications/vkoverlay ../TDK_Package/usr/bin
-        cp Graphics_TestApplications/ogloverlay ../TDK_Package/usr/bin
+    mkdir -p ../TDK_Package/opt/TDK
+    rm -rf ../TDK_Package/var/TDK
+    cp MediaPipelineTests_stub/tdk_mediapipelinetests ../TDK_Package/usr/bin/
+    cp MediaPipelineTests_stub/tdk_mediapipelinetests_trickplay ../TDK_Package/usr/bin/
+    cp Graphics_TestApplications/Essos_TDKTestApp ../TDK_Package/usr/bin
+    cp Graphics_TestApplications/.libs/Westeros_TDKTestApp ../TDK_Package/usr/bin
+    cp scripts/RunGraphicsTDKTest.sh ../TDK_Package/opt/TDK
+    cp Graphics_TestApplications/tiles_benchmark ../TDK_Package/usr/bin
+    cp Graphics_TestApplications/motion_benchmark ../TDK_Package/usr/bin
+    cp Graphics_TestApplications/vkmultithread ../TDK_Package/usr/bin
+    cp Graphics_TestApplications/oglmultithread ../TDK_Package/usr/bin
+    cp Graphics_TestApplications/vkoverlay ../TDK_Package/usr/bin
+    cp Graphics_TestApplications/ogloverlay ../TDK_Package/usr/bin
+
+    shaders="$(find $ROOT_DIR -iname shaders.tgz)"
+    if [ -z "$shaders" ]; then
+        echo -e "shaders.tgz not found"
+        exit 1
     fi
-    if [[ $CONF_OPTIONS == *"enable-graphicstestapps"* ]];then
-        shaders="$(find $ROOT_DIR -iname shaders.tgz)"
-        if [  -z "$shaders" ];then
-            echo -e "shaders.tgz not found"
-            exit 1
-        fi
-	cp $ROOT_DIR/shaders.tgz ../TDK_Package/opt/TDK
-	cd ../TDK_Package/opt/TDK
-	tar -xf shaders.tgz
-	rm shaders.tgz
-	cd $ROOT_DIR/$DIR_TDK
-    fi
+    cp "$shaders" ../TDK_Package/opt/TDK
+    cd ../TDK_Package/opt/TDK
+    tar -xf shaders.tgz
+    rm shaders.tgz
+    cd "$TDK_SOURCE_DIR"
 
     ## NOTE : REMOVE THIS IN CASE TDK AGENT ENABLED COMPONENT IS COMPILED AS PART OF TDK PACKAGE
     touch ../TDK_Package/opt/TDK/.no_tdk_agent
@@ -2163,10 +1673,6 @@ pack_tdkv()
         cd $platform_repo
 
         if [ $IMAGE_TYPE == "VENDOR" ];then
-            #Replace tdk_agent_monitor of ps -ef with pidof command
-            TDKAgentMonitor_path="$(find . -type f -name TDKagentMonitor.sh)"
-            sed -i  's/status=.*/status=`pidof tdk_agent_monitor`/g' $TDKAgentMonitor_path
-
             #Copy curl into package as Vendor build doesn't have curl
 	    #cp ${SYSROOT}/usr/bin/curl ../TDK_Package/usr/bin
 	    #cp ${SYSROOT}/usr/lib/libcurl* ../TDK_Package/usr/lib
@@ -2183,40 +1689,16 @@ pack_tdkv()
             fi
         fi
 
-        scripts_path="$(dirname "$(find .  -type f -name StartTDK.sh)")"
-	if [[ $NPVS_PACKAGE == "TRUE" ]];then
-	    echo "Copying only TDK.env"
-            cp $scripts_path/TDK.env ../TDK_Package/opt/TDK/
-	else
-            cp $scripts_path/* ../TDK_Package/var/TDK
-	fi
+        scripts_path="$(dirname "$(find . -type f -name StartTDK.sh)")"
+        echo "Copying only TDK.env"
+        cp "$scripts_path/TDK.env" ../TDK_Package/opt/TDK/
         cd ..
     else
 	PLATFORM=""
 	echo "PLATFORM configuration skipped"
     fi
 
-    if [[ $NPVS_PACKAGE != "TRUE" ]];then
-        #Create symlink for all the shared libraries
-        cd ${ROOT_DIR}/TDK_Package/usr/lib
-        for file in lib*stub*;do 
-	    if [ ! -f "${file%.0.0}" ];then
-                ln -s "$file" "${file%.0.0}";
-	    fi
-        done
-        cd ../../
-
-        #Create link for binary files
-        for file in usr/bin/* ; do 
-    	    filename=$(basename $file); 
-	    if [ ! -f "var/TDK/$filename" ];then
-		ln -s /$file var/TDK/$filename; 
-            fi
-        done
-	cd ../
-    else
-        cd ${ROOT_DIR}
-    fi
+    cd "$ROOT_DIR"
 
     system_date=$(date)
     formatted_date=$(echo "$system_date" | awk '{ printf "%02d%02d%04d_%02d%02d%02d\n", $3, (index("JanFebMarAprMayJunJulAugSepOctNovDec", $2)+2)/3, $6, substr($4,1,2), substr($4,4,2), substr($4,7,2) }')
@@ -2234,21 +1716,6 @@ pack_tdkv()
     fi
     rm -rf TDK_Package
 
-}
-
-# Function: urlencode
-# Description: Encodes a given string into a URL-safe format.
-# Parameters: $1 - String to encode
-# Return: Encoded string
-urlencode() {
-    local length="${#1}"
-    for (( i = 0; i < length; i++ )); do
-        local c="${1:i:1}"
-        case "$c" in
-            [a-zA-Z0-9._-]) printf "$c" ;;
-            *) printf '%%%02X' "'$c"
-        esac
-    done
 }
 
 # Function: sleep_bar
@@ -2279,6 +1746,8 @@ cleanup()
     cd -
     rm -rf $ROOT_DIR/$DIR_TDK/temp
     rm -rf $ROOT_DIR/$DIR_TDK/RDK_Source
+    rm -rf "$ROOT_DIR/.firebolt-native-artifact" "$ROOT_DIR/.firebolt-skeleton" \
+        "$ROOT_DIR"/.firebolt-native-deps.*
     if [ $? -eq 0 ]; then
         echo -e "\e[1;42m REMOVE SOURCE CODE : SUCCESS \e[0m \n" 2>&1 | tee -a $LOG_FILE
     else
@@ -2316,29 +1785,31 @@ download_source_code
 sleep_bar
 install_sdk
 sleep_bar
-if [ $SKIP_PACKAGES != "TRUE" ];then
-    compile_JSONCPP
-    sleep_bar
-    setup_CURL
-    sleep_bar
-    compile_TINYXML2
-    sleep_bar
-    update_m4
-    compile_XKBCOMMON
-    sleep_bar
-    compile_assimp
-    sleep_bar
-    install_packages
-    sleep_bar
-fi
+compile_JSONCPP
+sleep_bar
+setup_CURL
+sleep_bar
+compile_TINYXML2
+sleep_bar
+update_m4
+compile_XKBCOMMON
+sleep_bar
+compile_assimp
+sleep_bar
+install_packages
+sleep_bar
 clone_tdk
 compile_skeleton_libraries
 compile_vkmark
 sleep_bar
 compile_vkcube
 sleep_bar
+prepare_firebolt_native_deps || exit 1
+generate_firebolt_skeleton || exit 1
 compile_tdkv
+if [[ "$ENABLE_FIREBOLT_NATIVE" == "TRUE" ]]; then
+    build_firebolt_native || exit 1
+fi
 sleep_bar
-modify_tdk_files
 pack_tdkv
 sleep_bar
