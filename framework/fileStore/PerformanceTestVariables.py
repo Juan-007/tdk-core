@@ -17,23 +17,7 @@
 # limitations under the License.
 #########################################################################
 
-#URL used for testing webkit browser
-browser_test_url = ""
-
-#Web inspect port,The port must be 9998 for thunder builds and 9224 for rdkservice builds
-webinspect_port = "9224"
-
-#Channel change application URL
-channel_change_url = "http://TM-IP/rdk-test-tool/fileStore/lightning-apps/ChannelChangeTest.html?test_duration=168"
-
-#The url used for testing cobalt
-cobalt_test_url = ""
-video4K_test_url =""
-#Api to get the maximum response time
-method = "ResidentApp.1.url"
-
-# webkit_instance can be "WebKitBrowser" or "LightningApp" or "HtmlApp" plugin
-webkit_instance = "LightningApp"
+webinspect_port = ""
 
 #Video player app URL, sample URL: http://<TM-IP>:8080/rdk-test-tool/fileStore/lightning-apps/tdkunifiedplayer/build/index.html?player=VIDEO
 lightning_video_test_app_url = ""
@@ -44,46 +28,28 @@ video_src_url = ""
 #Type of the video url configured above, give hls for .m3u8 and dash for .mpd
 video_src_url_type = ""
 
-#Webinspect port for LightningApp plugin
-lightning_app_webinspect_port = "10002"
-
-#Webinspect port for HtmlApp plugin
-html_app_webinspect_port = "10001"
-
 #List of Graphical plugins available for test
-graphical_plugins_list = ["Cobalt","WebKitBrowser","LightningApp","ResidentApp","HtmlApp"]
-
-#Actual youtube URL should be passed in the below variable
-req_graphical_plugins = "Cobalt,deeplink,<Youtube URL video>,13;WebKitBrowser,url,<Google URL>;LightningApp,url,<Youtube URL>"
-
-#URL used to test HtmlApp plugin
-html_page_url = "https://vimeo.com/channels/premieres"
-
-#URL used to test Invalid Url_Validation
-browser_invalid_test_url= "https://www.tdk-page-test.com"
-
-#List of processes that can be ignored while checking the zorder
-excluded_process_list = ['subtec_s1']
+graphical_plugins_list = []
 
 ping_test_destination = "google.com"
 
-#URL used to test encrypted videoplayback
-encrypt_test_url = ""
-
-#URL used to test 4K videoplayback
-video4K_test_url = ""
-
-#URL used to test HDR videoplayback
-HDRvideo_test_url = ""
-
-#URL used to test SDR videoplayback
-SDRvideo_test_url = ""
-
-#URL used for Vimeo app
-vimeo_test_url="https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.metrological.app.VimeoRelease"
+method = "org.rdk.AppManager.1.getInstalledApps"
 
 #AppManager environment variables
 app_download_url = ""
 google_bundle=""
 channelchange_bundle=""
 keytest_bundle=""
+invalid_download_url = "http://invalid.com/"
+
+#Configure any file of size upto 1GB
+Large_Validation_File = ""
+
+#Configure the timeout duration for app bundle download progress
+progress_wait_time = 60
+
+#Configure the Z-order
+requested_zorder = 2
+
+#Number of successive playback iterations for video streams
+Successive_playback_iterations = 10

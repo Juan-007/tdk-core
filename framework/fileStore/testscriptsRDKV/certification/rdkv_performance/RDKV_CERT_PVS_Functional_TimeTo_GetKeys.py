@@ -89,6 +89,7 @@ import tdklib;
 from StabilityTestUtility import *
 from web_socket_util import *
 from rdkv_performancelib import *
+import rdkv_performancelib
 import ast
 import PerformanceTestVariables
 #Test component to be tested
@@ -149,7 +150,11 @@ if expectedResult in result.upper():
                         tdkTestObj.setResultStatus("SUCCESS")
                         time.sleep(10)
                         print("checking for Keycode log")
-                        command = 'cat /opt/logs/dacapp.log | grep -inr KeyCode | tail -1'
+                        cmd = "grep DEFAULT_APP_STORAGE_PATH /etc/device.properties | cut -d'=' -f2"
+                        log_path = rdkv_performancelib.rdkservice_getRequiredLog(ssh_param_dict["ssh_method"], ssh_param_dict["credentials"], cmd)
+                        log_path = log_path.split("\n")[1].strip()
+                        log_file = log_path +"/" + app_name + "/"+ app_name+".log"
+                        command = 'cat ' + log_file + ' | grep -inr KeyCode | tail -1'
                         print("COMMAND : %s" %(command))
                         #Primitive test case which associated to this Script
                         tdkTestObj = obj.createTestStep('rdkservice_getRequiredLog');
@@ -166,7 +171,7 @@ if expectedResult in result.upper():
                             print("\n Keycode logs are present in logs")
                             log_line = output.split('\n')[1]
                             end_get_key_time = getTimeStampFromString(log_line)
-                            if result in expectedResult and end_get_key_time != {}:
+                            if result in expectedResult and end_get_key_time :
                                 print("\n key codes are received successfully \n")
                                 print("end time",end_get_key_time)
                                 start_get_key_time_in_millisec = getTimeInMilliSec(start_get_key_time)

@@ -108,6 +108,8 @@ obj.configureTestCase(ip,port,'RDKV_CERT_PVS_Functional_TimeTo_ChannelChange');
 #The device will reboot before starting the performance testing if "pre_req_reboot_pvs" is
 #configured as "Yes".
 pre_requisite_reboot(obj,"yes")
+#webkit_console_socket = None
+#webkit_console_socket = None
 channel_change_count = 1
 max_channel_change_count = 5
 #Execution summary variable
@@ -150,7 +152,11 @@ if expectedResult in result.upper():
             total_time = 0
             time.sleep(60)
             print("\n checking for Tuning log")
-            command = 'cat /opt/logs/dacapp.log | grep -nr "Tuning to channel" | tail -1'
+            cmd = "grep DEFAULT_APP_STORAGE_PATH /etc/device.properties | cut -d'=' -f2"
+            log_path = rdkv_performancelib.rdkservice_getRequiredLog(ssh_param_dict["ssh_method"], ssh_param_dict["credentials"], cmd)
+            log_path = log_path.split("\n")[1].strip()
+            log_file = log_path +"/" + app_name + "/"+ app_name+".log"
+            command = 'cat ' + log_file + ' | grep -nr "Tuning to channel" | tail -1'
             print("COMMAND : %s" %(command))
             #Primitive test case which associated to this Script
             tdkTestObj = obj.createTestStep('rdkservice_getRequiredLog');
@@ -168,7 +174,7 @@ if expectedResult in result.upper():
             if "Tuning to channel" in output and expectedResult in result:
                 print("Tuning logs are present in logs")
                 print("checking for playing log")
-                command = 'cat /opt/logs/dacapp.log | grep -nr Playing | head -n1'
+                command = 'cat ' + log_file + ' | grep -nr Playing | head -n1'
                 print("COMMAND : %s" %(command))
                 #Primitive test case which associated to this Script
                 tdkTestObj = obj.createTestStep('rdkservice_getRequiredLog');
@@ -187,7 +193,113 @@ if expectedResult in result.upper():
                     print("Playing logs are present in logs")
                     print("\nchecking time taken for channel change")
                     #checking for time taken print
-                    command = 'cat /opt/logs/dacapp.log | grep -nr "channel change:"'
+                    command = 'cat ' + log_file + ' | grep -nr "channel change:"'
+                    print("COMMAND : %s" %(command))
+                    #Primitive test case which associated to this Script
+                    tdkTestObj = obj.createTestStep('rdkservice_getRequiredLog');
+                    #Add the parameters to ssh to the DUT and execute the command
+                    tdkTestObj.addParameter("ssh_method",ssh_param_dict["ssh_method"])
+                    tdkTestObj.addParameter("credentials",ssh_param_dict["credentials"])
+                    tdkTestObj.addParameter("command",command)
+                    #Execute the test case in DUT
+                    tdkTestObj.executeTestCase(expectedResult);
+                    result = tdkTestObj.getResult()
+                    output = tdkTestObj.getResultDetails()
+                    if expectedResult in result:
+                        tdkTestObj.setResultStatus("SUCCESS")
+                        for count in range(0,max_channel_change_count):
+                            time_taken = int(output.split('\n')[count+1].split('channel change:')[1].split(' ')[1])
+                            print("Time taken for channel change {} :".format(count + 1),time_taken)
+                            total_time += time_taken
+                            result = "SUCCESS"
+                    else:
+                        print("Channel change logs are not present in logs")
+                        tdkTestObj.setResultStatus("FAILURE")
+                else:
+                    print("\n Playing logs not present in logs")
+                    tdkTestObj.setResultStatus("FAILURE")
+            else:
+                print("Tuning logs are not present in logs")
+                tdkTestObj.setResultStatus("FAILURE")
+                result = "FAILURE"
+        if result == "SUCCESS":
+            print("\nSuccessfully completed {} channel changes\n".format(max_channel_change_count))
+            tdkTestObj.setResultStatus("SUCCESS")
+            avg_time = total_time/5
+            print("\nAverage time taken for channel change: {} ms\n".format(avg_time))
+            conf_file,result = getConfigFileName(tdkTestObj.realpath)
+            result1, channelchange_time_threshold_value = getDeviceConfigKeyValue(conf_file,"CHANNEL_CHANGE_TIME_THRESHOLD_VALUE")
+            Summ_list.append('CHANNEL_CHANGE_TIME_THRESHOLD_VALUE :{}ms'.format(channelchange_time_threshold_value))
+            result2, offset = getDeviceConfigKeyValue(conf_file,"THRESHOLD_OFFSET")
+            Summ_list.append('THRESHOLD_OFFSET :{}'.format(offset))
+            Summ_list.append('Time taken to channel change :{}ms'.format(avg_time))
+            if all(value != "" for value in (channelchange_time_threshold_value,offset)):
+                print("\n Threshold value for time taken to channel change: {} ms".format(channelchange_time_threshold_value))
+                if 0 < int(avg_time) < (int(channelchange_time_threshold_value) + int(offset)):
+                    tdkTestObj.setResultStatus("SUCCESS");
+                    print("\n The channel change time is within the expected limit\n")
+                else:
+                    tdkTestObj.setResultStatus("FAILURE");
+                    print("\n The channel change time is not within the expected limit \n")
+            else:
+                tdkTestObj.setResultStatus("FAILURE");
+                print("Failed to get the threshold value from config file")
+        else:
+            print("Channel change didn't happen. Unable to fetch the logs")
+        #Terminate the app
+        print("\n Terminating the app")
+        tdkTestObj = obj.createTestStep('rdkv_terminate_app')
+        tdkTestObj.addParameter("app_id",app_name)
+        tdkTestObj.executeTestCase(expectedResult)
+        result = tdkTestObj.getResult()
+        if result == "SUCCESS":
+            tdkTestObj.setResultStatus("SUCCESS")
+        app_bundle_name=PerformanceTestVariables.channelchange_bundle
+        app_name="com.rdkcentral.channelchange"
+        status = rdkservice_install_launch_app(obj, app_bundle_name, app_name)
+        if status == "SUCCESS":
+            max_count = 0
+            total_time = 0
+            time.sleep(60)
+            print("\n checking for Tuning log")
+            command = 'cat ' + log_file + ' | grep -nr "Tuning to channel" | tail -1'
+            print("COMMAND : %s" %(command))
+            #Primitive test case which associated to this Script
+            tdkTestObj = obj.createTestStep('rdkservice_getRequiredLog');
+            #Add the parameters to ssh to the DUT and execute the command
+            tdkTestObj.addParameter("ssh_method",ssh_param_dict["ssh_method"])
+            tdkTestObj.addParameter("credentials",ssh_param_dict["credentials"])
+            tdkTestObj.addParameter("command",command)
+            #Execute the test case in DUT
+            tdkTestObj.executeTestCase(expectedResult);
+            result = tdkTestObj.getResult()
+            output = tdkTestObj.getResultDetails()
+            output = output[output.find('\n'):]
+            print("Tuning to channel logs from logs:")
+            print(output)
+            if "Tuning to channel" in output and expectedResult in result:
+                print("Tuning logs are present in logs")
+                print("checking for playing log")
+                command = 'cat ' + log_file + ' | grep -nr Playing | head -n1'
+                print("COMMAND : %s" %(command))
+                #Primitive test case which associated to this Script
+                tdkTestObj = obj.createTestStep('rdkservice_getRequiredLog');
+                #Add the parameters to ssh to the DUT and execute the command
+                tdkTestObj.addParameter("ssh_method",ssh_param_dict["ssh_method"])
+                tdkTestObj.addParameter("credentials",ssh_param_dict["credentials"])
+                tdkTestObj.addParameter("command",command)
+                #Execute the test case in DUT
+                tdkTestObj.executeTestCase(expectedResult);
+                result = tdkTestObj.getResult()
+                output = tdkTestObj.getResultDetails()
+                output = output[output.find('\n'):]
+                print("Playing logs from logs:")
+                print(output)
+                if "Playing" in output and expectedResult in result:
+                    print("Playing logs are present in logs")
+                    print("\nchecking time taken for channel change")
+                    #checking for time taken print
+                    command = 'cat ' + log_file + ' | grep -nr "channel change:"'
                     print("COMMAND : %s" %(command))
                     #Primitive test case which associated to this Script
                     tdkTestObj = obj.createTestStep('rdkservice_getRequiredLog');
@@ -249,8 +361,11 @@ if expectedResult in result.upper():
         if result == "SUCCESS":
             tdkTestObj.setResultStatus("SUCCESS")
         else:
-            tdkTestObj.setResultStatus("FAILURE")
-            print("Unable to terminate the app")
+            tdkTestObj.setResultStatus("FAILURE");
+            print("Unable to get the current URL loaded in webkit")
+    else:
+        print("Pre conditions are not met")
+        obj.setLoadModuleStatus("FAILURE")
     getSummary(Summ_list,obj)
     obj.unloadModule("rdkv_performance");
 else:

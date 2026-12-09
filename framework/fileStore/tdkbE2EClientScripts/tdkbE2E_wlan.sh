@@ -34,6 +34,13 @@ wifi_ssid_connect()
 	printf "OUTPUT:$value"
 }
 
+# Connect to the WIFI SSID,wlan interface and BSSID
+wifi_ssid_bssid_connect()
+{
+        value="$(nmcli device wifi connect $var2 bssid $var3 password $var4 | tr -cd [:print:])"
+        printf "OUTPUT:$value"
+}
+
 # Connect to the WIFI SSID with security mode None
 wifi_ssid_connect_openSecurity()
 {
@@ -59,6 +66,14 @@ get_wlan_ip_address()
         echo "OUTPUT:$value"
 }
 
+# Get the globalIPV6 address of the WLAN after connecting to it
+get_wlan_ipv6_address()
+{
+        value="$(ifconfig -a $var2 | grep "$var3" | tr -s " " | grep -v -i Link | grep 'prefixlen 128' | awk '{print $2}' | head -1)"
+        echo "OUTPUT:$value"
+}
+
+
 # Get the subnet mask of the WLAN after connecting to WIFI
 get_wlan_subnet_mask()
 {
@@ -82,6 +97,13 @@ get_connected_ssid_name()
 get_channel_number()
 {
         value="$(nmcli device wifi list |grep $var2| awk '{ print $5 }')"
+        echo "OUTPUT:$value"
+}
+
+# Get the current channel number of the WIFI connected with same ssid and different bssid
+get_channel_number_bssid()
+{
+        value="$(nmcli device wifi | awk '/^\*/ {print $5}')"
         echo "OUTPUT:$value"
 }
 
@@ -165,6 +187,17 @@ ping_to_host()
         fi
 }
 
+# IPv6 ping to a host url
+ipv6_ping_to_host()
+{
+        ping_cmd="$(ping -6 -I $var3 -c 3 $var2 > /dev/null && echo "SUCCESS" || echo "FAILURE")"
+        if [ $ping_cmd = "SUCCESS" ]; then
+                echo "OUTPUT:SUCCESS"
+        else
+                echo "OUTPUT:FAILURE"
+        fi
+}
+
 #To send http request to a network
 wget_http_network()
 {
@@ -194,43 +227,85 @@ get_wlan_mac()
 # To delete the saved wifi connection in the wlan client
 delete_saved_wifi_connections()
 {
-        ls_2ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var2.nmconnection")"
-        ls_5ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var3.nmconnection")"
-        ls_6ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var4.nmconnection")"
+        ls_2ghz=""
+        ls_5ghz=""
+        ls_6ghz=""
+        ls_wifi=""
+
+        if [ -z "$var3" ] && [ -z "$var4" ]; then
+                ls_wifi="$(find /etc/NetworkManager/system-connections/ -type f -name "$var2.nmconnection")"
+
+        elif [ "$var2" = "$var3" ] && [ "$var3" = "$var4" ]; then
+                ls_2ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var2.nmconnection")"
+
+        elif [ "$var2" = "$var3" ]; then
+                ls_2ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var2.nmconnection")"
+                ls_6ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var4.nmconnection")"
+
+        elif [ "$var2" = "$var4" ]; then
+                ls_2ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var2.nmconnection")"
+                ls_5ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var3.nmconnection")"
+
+        elif [ "$var3" = "$var4" ]; then
+                ls_2ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var2.nmconnection")"
+                ls_5ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var3.nmconnection")"
+
+        else
+                ls_2ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var2.nmconnection")"
+                ls_5ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var3.nmconnection")"
+                ls_6ghz="$(find /etc/NetworkManager/system-connections/ -type f -name "$var4.nmconnection")"
+        fi
+
+        if [ -n "$ls_wifi" ]; then
+                wifi="$(rm -f "/etc/NetworkManager/system-connections/${var2}.nmconnection" && echo SUCCESS || echo FAILURE)"
+                wifi_connection="$(nmcli connection delete "$var2" >/dev/null 2>&1 && echo SUCCESS || echo FAILURE)"
+        else
+                wifi="SUCCESS"
+                wifi_connection="SUCCESS"
+        fi
 
         if [ -n "$ls_2ghz" ]; then
-                wifi_2ghz="$(rm -f /etc/NetworkManager/system-connections/"$var2.nmconnection" && echo "SUCCESS" || echo "FAILURE")"
-                wifi_2ghz_connection="$(nmcli connection delete "$var2" >/dev/null 2>&1 && echo "SUCCESS" || echo "FAILURE")"
+                wifi_2ghz="$(rm -f "/etc/NetworkManager/system-connections/${var2}.nmconnection" && echo SUCCESS || echo FAILURE)"
+                wifi_2ghz_connection="$(nmcli connection delete "$var2" >/dev/null 2>&1 && echo SUCCESS || echo FAILURE)"
         else
                 wifi_2ghz="SUCCESS"
                 wifi_2ghz_connection="SUCCESS"
         fi
 
         if [ -n "$ls_5ghz" ]; then
-                wifi_5ghz="$(rm -f /etc/NetworkManager/system-connections/"$var3.nmconnection" && echo "SUCCESS" || echo "FAILURE")"
-                wifi_5ghz_connection="$(nmcli connection delete "$var3" >/dev/null 2>&1 && echo "SUCCESS" || echo "FAILURE")"
+                wifi_5ghz="$(rm -f "/etc/NetworkManager/system-connections/${var3}.nmconnection" && echo SUCCESS || echo FAILURE)"
+                wifi_5ghz_connection="$(nmcli connection delete "$var3" >/dev/null 2>&1 && echo SUCCESS || echo FAILURE)"
         else
                 wifi_5ghz="SUCCESS"
                 wifi_5ghz_connection="SUCCESS"
         fi
 
         if [ -n "$ls_6ghz" ]; then
-                wifi_6ghz="$(rm -f /etc/NetworkManager/system-connections/"$var4.nmconnection" && echo "SUCCESS" || echo "FAILURE")"
-                wifi_6ghz_connection="$(nmcli connection delete "$var4" >/dev/null 2>&1 && echo "SUCCESS" || echo "FAILURE")"
+                wifi_6ghz="$(rm -f "/etc/NetworkManager/system-connections/${var4}.nmconnection" && echo SUCCESS || echo FAILURE)"
+                wifi_6ghz_connection="$(nmcli connection delete "$var4" >/dev/null 2>&1 && echo SUCCESS || echo FAILURE)"
         else
                 wifi_6ghz="SUCCESS"
                 wifi_6ghz_connection="SUCCESS"
         fi
 
-        if [ "$wifi_2ghz" = "SUCCESS" ] &&
-           [ "$wifi_5ghz" = "SUCCESS" ] &&
-           [ "$wifi_6ghz" = "SUCCESS" ] &&
-           [ "$wifi_2ghz_connection" = "SUCCESS" ] &&
-           [ "$wifi_5ghz_connection" = "SUCCESS" ] &&
-           [ "$wifi_6ghz_connection" = "SUCCESS" ]; then
-                echo "OUTPUT:SUCCESS"
+        if [ -z "$var3" ] && [ -z "$var4" ]; then
+                if [ "$wifi" = "SUCCESS" ] &&
+                   [ "$wifi_connection" = "SUCCESS" ]; then
+                        echo "OUTPUT:SUCCESS"
+                else
+                        echo "OUTPUT:FAILURE"
+                fi
         else
-                echo "OUTPUT:FAILURE"
+                if [ "$wifi_2ghz" = "SUCCESS" ] &&
+                   [ "$wifi_5ghz" = "SUCCESS" ] &&
+                   [ "$wifi_6ghz" = "SUCCESS" ] &&
+                   [ "$wifi_2ghz_connection" = "SUCCESS" ] &&
+                   [ "$wifi_5ghz_connection" = "SUCCESS" ] &&
+                   [ "$wifi_6ghz_connection" = "SUCCESS" ]; then
+                        echo "OUTPUT:SUCCESS"
+                else
+                        echo "OUTPUT:FAILURE"
+                fi
         fi
 }
 
@@ -307,6 +382,14 @@ tcp_init_server_perf()
 tcp_request_perf()
 {
         iperf -f m -c $var2 -B $var3 -t $var5 -i $var6 > $var4 2>&1 &
+        bindStatus="$(cat $var4 | grep "bind failed:" && echo "FAILURE" || echo "SUCCESS")"
+        echo "bindStatus:$bindStatus"
+        if [ $bindStatus = "SUCCESS" ]; then
+                value="$(cat $var4 | grep bits/sec | awk '{ print $7 }' | tail -1)"
+                echo "OUTPUT:$value"
+        else
+                echo "OUTPUT:"
+        fi
 }
 
 #To parse the output from iperf client and find the throughput data of machine under test
@@ -361,7 +444,7 @@ tcp_request()
 #To get the bandwidth from server
 validate_tcp_server_output()
 {
-        serverOutput="$(cat $var2 | grep bits/sec | cut -d ' ' -f 11)"
+        serverOutput="$(awk '/bits\/sec/ {for(i=1;i<=NF;i++) if($i ~ /bits\/sec/) {bw=$(i-1)}} END {print bw}' $var2)"
         echo "OUTPUT:$serverOutput"
         deleteTmpFile="$(sudo rm $var2 > /dev/null && echo "SUCCESS" || echo "FAILURE")"
 }
@@ -369,11 +452,8 @@ validate_tcp_server_output()
 #To get the throughput from server
 validate_tcp_server_output_throughput()
 {
-        # Uncomment below 2 lines and comment out next 2 lines if Ubuntu version < 22.04
-        # serverOutput="$(cat $var2 | grep bits/sec | cut -d ' ' -f 11)"
-        # size="$(cat $var2 | grep bits/sec | cut -d ' ' -f 12)"
-        serverOutput="$(cat $var2 | grep bits/sec | awk '{ print $7 }' | tail -1)"
-        size="$(cat $var2 | grep bits/sec | awk '{ print $8 }' | tail -1)"
+        serverOutput="$(awk '/bits\/sec/ {for(i=1;i<=NF;i++) if($i ~ /bits\/sec/) {bw=$(i-1)}} END {print bw}' $var2)"
+        size="$(awk '/bits\/sec/ {for(i=1;i<=NF;i++) if($i ~ /bits\/sec/) {unit=$i}} END {print unit}' $var2)"
         echo "OUTPUT:$serverOutput $size"
         deleteTmpFile="$(sudo rm $var2 > /dev/null && echo "SUCCESS" || echo "FAILURE")"
 }
@@ -499,7 +579,8 @@ start_node()
 #To kill the selenium hub and node
 kill_selenium()
 {
-        sudo kill -9 `echo $(ps -ef | grep selenium | grep -v grep|awk '{print $2;}')`
+        value="$(sudo pkill -f "node" > /dev/null 2>&1 && echo "SUCCESS" || echo "FAILURE")"
+        echo "OUTPUT:$value"
 }
 
 #Triggering port
@@ -574,12 +655,16 @@ var6=$6
 case $event in
    "wifi_ssid_connect")
         wifi_ssid_connect;;
+   "wifi_ssid_bssid_connect")
+        wifi_ssid_bssid_connect;;
    "wifi_ssid_connect_openSecurity")
         wifi_ssid_connect_openSecurity;;
    "wifi_ssid_disconnect")
         wifi_ssid_disconnect;;
    "get_wlan_ip_address")
         get_wlan_ip_address;;
+   "get_wlan_ipv6_address")
+        get_wlan_ipv6_address;;
    "get_wlan_subnet_mask")
         get_wlan_subnet_mask;;
    "get_connected_ssid_name")
@@ -588,6 +673,8 @@ case $event in
         is_ssid_available;;
    "get_channel_number")
         get_channel_number;;
+   "get_channel_number_bssid")
+        get_channel_number_bssid;;
    "get_bit_rate")
         get_bit_rate;;
    "get_security_mode")
@@ -602,6 +689,8 @@ case $event in
         ping_to_network;;
    "ping_to_host")
         ping_to_host;;
+   "ipv6_ping_to_host")
+        ipv6_ping_to_host;;
    "wget_http_network")
         wget_http_network;;
    "wget_https_network")

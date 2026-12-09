@@ -23,6 +23,10 @@
 # Eg. lightning_apps_loc = "http://<TM_IP>:8080/rdk-test-tool/fileStore/lightning-apps/"
 lightning_apps_loc = ""
 
+# Bolt packages location url
+# Eg. bolt_packages_base_path = "http://<TM_IP>:8443/images/"
+bolt_packages_base_path = ""
+
 
 # Test Streams Base URL
 # This is the location under webapps directory in TDK Test Manager Machine where the test streams zip is extracted
@@ -111,16 +115,30 @@ lightning_video_test_app_url     = lightning_apps_loc + "unifiedplayer/build/ind
 lightning_shaka_test_app_url     = lightning_apps_loc + "unifiedplayer/build/index.html?player=shaka"
 lightning_uve_test_app_url       = lightning_apps_loc + "unifiedplayer/build/index.html?player=aamp"
 
-
 lightning_animation_test_app_url = lightning_apps_loc + "animations/build/index.html"
 lightning_multianimation_test_app_url    = lightning_apps_loc + "multianimations/build/index.html"
 lightning_objects_animation_test_app_url = lightning_apps_loc + "objectanimations/build/index.html"
 
 #HTML player application url
 html_video_test_app_url = lightning_apps_loc + "htmlplayer.html"
-html_dash_test_app_url    = lightning_apps_loc + "UnifiedMediaHTMLPlayer.html?player=dashjs"
-html_hls_test_app_url     = lightning_apps_loc + "UnifiedMediaHTMLPlayer.html?player=hls"
-html_shaka_test_app_url   = lightning_apps_loc + "UnifiedMediaHTMLPlayer.html?player=shaka"
+html_dash_test_app_url = lightning_apps_loc + "htmlplayer.html?player=dashjs"
+html_hls_test_app_url = lightning_apps_loc + "htmlplayer.html?player=hls"
+html_shaka_test_app_url = lightning_apps_loc + "htmlplayer.html?player=shaka"
+
+#bolt packages config
+unified_player_app_id = "com.rdkcentral.lightning-unified-player"
+unified_player_app_download_url = bolt_packages_base_path + "com.rdkcentral.lightning-unified-player+0.1.0.bolt"
+html_player_app_id = "com.rdkcentral.html-player"
+html_player_app_download_url = bolt_packages_base_path + "com.rdkcentral.html-player+0.1.0.bolt"
+animation_app_id = "com.rdkcentral.animation-app"
+animation_app_download_url = bolt_packages_base_path + "com.rdkcentral.animation-app+0.1.0.bolt"
+multi_animation_app_id = "com.rdkcentral.multi-animation-app"
+multi_animation_app_download_url = bolt_packages_base_path + "com.rdkcentral.multi-animation-app+0.1.0.bolt"
+object_animation_app_id = "com.rdkcentral.object-animation-app"
+object_animation_app_download_url = bolt_packages_base_path + "com.rdkcentral.object-animation-app+0.1.0.bolt"
+
+aamp_native_player_app_id = "com.rdkcentral.nativeplayer"
+aamp_nativeplayer_namespace = "org.rdk.nativeplayer"
 
 #************************************************************************
 #         DIFFERENT AV CODEC HLS/DASH URLs FOR CODEC TESTING
@@ -162,6 +180,22 @@ video_src_url_hevc_mkv = test_streams_base_path + "TDK_Asset_Sunrise_HEVC_MKV.mk
 #HEVC_MK 30Sec URL
 video_src_url_hevc_mkv_30sec = test_streams_base_path + "TDK_Asset_Sunrise_HEVC_30Sec_MKV.mkv"
 
+#CMAF Streams. Streams are of 3 minutes duration.
+#AV1 AAC
+video_src_url_cmaf_dash_av1 = test_streams_base_path + "CMAF_AV1_AAC/manifest.mpd"
+video_src_url_cmaf_hls_av1 = test_streams_base_path + "CMAF_AV1_AAC/master.m3u8"
+#H264 AAC
+video_src_url_cmaf_dash_h264 = test_streams_base_path + "CMAF_H264_AAC/manifest.mpd"
+video_src_url_cmaf_hls_h264 = test_streams_base_path + "CMAF_H264_AAC/master.m3u8"
+#H264 EC3
+video_src_url_cmaf_dash_ec3 = test_streams_base_path + "CMAF_H264_EC3/manifest.mpd"
+video_src_url_cmaf_hls_ec3 = test_streams_base_path + "CMAF_H264_EC3/master.m3u8"
+#H264 AC3
+video_src_url_cmaf_dash_ac3 = test_streams_base_path + "CMAF_H264_AC3/manifest.mpd"
+video_src_url_cmaf_hls_ac3 = test_streams_base_path + "CMAF_H264_AC3/master.m3u8"
+#HEVC AAC
+video_src_url_cmaf_dash_hevc = test_streams_base_path + "CMAF_HEVC_AAC/manifest.mpd"
+video_src_url_cmaf_hls_hevc = test_streams_base_path + "CMAF_HEVC_AAC/master.m3u8"
 
 # Long duration src streams. Streams should be of minimum 5-10 minutes
 #HLS Video URL
@@ -333,8 +367,8 @@ video_src_url_ac3 = test_streams_base_path + "DASH_H264_AC3/atfms_291_dash_tdk_a
 #EC3 Codec Video URL
 video_src_url_ec3 = test_streams_base_path + "DASH_H264_EC3/atfms_291_dash_tdk_avc_eac3_fmp4.mpd"
 
-#OGG Video URL
-video_src_url_ogg = test_streams_base_path + "DASH_VP9_OGG_WebM/master.mpd"
+#Vorbis_Webm Codec Video URL
+video_src_url_vorbis = test_streams_base_path + "DASH_VP9_Vorbis_WebM/master.mpd"
 
 #Dolby Video URL
 video_src_url_dolby = test_streams_base_path + "DASH_H264_EC3/atfms_291_dash_tdk_avc_eac3_fmp4.mpd"
@@ -360,8 +394,8 @@ mkv_4k_url_type ="mkv"
 vp9_4k_url_type  = "webm"
 vp9_url_type_fps = "webm"
 
-# direct ogg & webm container streams without ABR (not hls/dash)
-video_src_url_direct_ogg  = test_streams_base_path + "TDK_Asset_Sunrise_OGG.webm"
+# Direct webm container streams without ABR (not hls/dash)
+video_src_url_vorbis_webm = test_streams_base_path + "TDK_Asset_Sunrise_Vorbis.webm"
 video_src_url_direct_webm = test_streams_base_path + "TDK_Asset_Sunrise_VP9_Opus.webm"
 
 # Different MPD Variant streams
@@ -468,37 +502,37 @@ video_src_url_playready_dash_av1 = ""
 video_src_url_playready_dash_av1_drmconfigs = ""
 
 # Widevine DRM URLs
-video_src_url_widevine_dash_aac = ""
+video_src_url_widevine_dash_aac = test_streams_base_path + "DASH_HEVC_AAC_Widevine_no_auth/dash_hevc_aac_master.mpd"
 video_src_url_widevine_dash_aac_drmconfigs = ""
 
-video_src_url_widevine_dash_h264 = ""
+video_src_url_widevine_dash_h264 = test_streams_base_path + "DASH_H264_AAC_CBCS_no_auth/dash_h264_aac_cbcs_master.mpd"
 video_src_url_widevine_dash_h264_drmconfigs = ""
 
-video_src_url_widevine_dash_ac3 = ""
-video_src_url_widevine_dash_ac3_drmconfigs =""
+video_src_url_widevine_dash_ac3 = test_streams_base_path + "DASH_H264_AC3_CBCS/master.mpd"
+video_src_url_widevine_dash_ac3_drmconfigs = ""
 
-video_src_url_widevine_dash_ec3 = ""
-video_src_url_widevine_dash_ec3_drmconfigs =""
+video_src_url_widevine_dash_ec3 = test_streams_base_path + "DASH_H264_EC3_Widevine_no_auth/dash_h264_ec3_master.mpd"
+video_src_url_widevine_dash_ec3_drmconfigs = ""
 
-video_src_url_widevine_dash_hevc = ""
-video_src_url_widevine_dash_hevc_drmconfigs =""
+video_src_url_widevine_dash_hevc =  test_streams_base_path + "DASH_HEVC_AAC_Widevine_no_auth/dash_hevc_aac_master.mpd"
+video_src_url_widevine_dash_hevc_drmconfigs = ""
 
-video_src_url_widevine_dash_vp9 = ""
+video_src_url_widevine_dash_vp9 = test_streams_base_path + "DASH_VP9_OPUS_Widevine_no_auth/dash_vp9_opus_master.mpd"
 video_src_url_widevine_dash_vp9_drmconfigs = ""
 
-video_src_url_widevine_hls_aac = ""
+video_src_url_widevine_hls_aac = test_streams_base_path + "HLS_H264_AAC_no_auth/hls_master.m3u8"
 video_src_url_widevine_hls_aac_drmconfigs = ""
 
-video_src_url_widevine_hls_h264 = ""
+video_src_url_widevine_hls_h264 = test_streams_base_path + "HLS_H264_AAC_no_auth/hls_master.m3u8"
 video_src_url_widevine_hls_h264_drmconfigs = ""
 
-video_src_url_widevine_hls_hevc = ""
+video_src_url_widevine_hls_hevc = test_streams_base_path + "HLS_HEVC_Widevine_No_auth/HLS_HEVC_master.m3u8"
 video_src_url_widevine_hls_hevc_drmconfigs = ""
 
-video_src_url_widevine_dash_av1 = ""
+video_src_url_widevine_dash_av1 =  test_streams_base_path + "DASH_AV1_Widevine_no_auth/dash_AV1_master.mpd"
 video_src_url_widevine_dash_av1_drmconfigs = ""
 
-video_src_url_widevine_dash_opus = ""
+video_src_url_widevine_dash_opus = test_streams_base_path + "DASH_VP9_OPUS_Widevine_no_auth/dash_vp9_opus_master.mpd"
 video_src_url_widevine_dash_opus_drmconfigs = ""
 
 video_src_url_widevine_dash_vp8 = ""
@@ -576,7 +610,7 @@ video_src_url_widevine_crypt_skip_block_hls_hevc_aac_drmconfigs = ""
 
 
 #Multi-DRM Test streams
-video_src_url_multi_drm_dash = ""
+video_src_url_multi_drm_dash = test_streams_base_path + "DASH_H264_AC3_MultiDRM/master.mpd"
 video_src_url_multi_drm_dash_pref_playready_drmconfigs = ""
 video_src_url_multi_drm_dash_pref_widevine_drmconfigs  = ""
 
@@ -587,10 +621,10 @@ video_src_url_playready_cbcs_dash_drmconfigs = ""
 video_src_url_playready_cbcs_hls = ""
 video_src_url_playready_cbcs_hls_drmconfigs = ""
 
-video_src_url_widevine_cbcs_dash = ""
+video_src_url_widevine_cbcs_dash = test_streams_base_path + "DASH_H264_AAC_CBCS_no_auth/dash_h264_aac_cbcs_master.mpd"
 video_src_url_widevine_cbcs_dash_drmconfigs = ""
 
-video_src_url_widevine_cbcs_hls = ""
+video_src_url_widevine_cbcs_hls = test_streams_base_path + "HLS_H264_AAC_CBCS/hls_h264_cbcs_master.m3u8"
 video_src_url_widevine_cbcs_hls_drmconfigs = ""
 
 video_src_url_playready_cbcs_dash_av1 = ""

@@ -62,25 +62,25 @@
         </prerequisite>
 
         <!-- PluginPreRequisite 3 -->
-        <prerequisite requisiteId="3" requisiteName="Activate_PackageManagerRDKEMS_Plugin">
+        <prerequisite requisiteId="3" requisiteName="Activate_AppPackageManager_Plugin">
             <testStep testStepId="1" name="Check_PluginActive_Status" method="Get_Plugin_Status" saveResult="true" pluginName="Controller">
                 <params>
-                    <param tag="plugin" value="org.rdk.PackageManagerRDKEMS" indexOnly="true"/>
+                    <param tag="plugin" value="org.rdk.AppPackageManager" indexOnly="true"/>
                 </params>
-                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.PackageManagerRDKEMS"/>
+                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.AppPackageManager"/>
             </testStep>
             <testStep testStepId="2" name="Activate_Plugin" method="Activate_Plugin" pluginName="Controller">
-                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.PackageManagerRDKEMS"/>
+                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.AppPackageManager"/>
                 <params>
-                    <param tag="callsign" value="org.rdk.PackageManagerRDKEMS"/>
+                    <param tag="callsign" value="org.rdk.AppPackageManager"/>
                 </params>
             </testStep>
             <testStep testStepId="3" name="Check_PluginActive_Status" method="Get_Plugin_Status" pluginName="Controller">
-                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.PackageManagerRDKEMS"/>
+                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.AppPackageManager"/>
                 <params>
-                    <param tag="plugin" value="org.rdk.PackageManagerRDKEMS" indexOnly="true"/>
+                    <param tag="plugin" value="org.rdk.AppPackageManager" indexOnly="true"/>
                 </params>
-                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.PackageManagerRDKEMS" expectedValues="activated"/>
+                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.AppPackageManager" expectedValues="activated"/>
             </testStep>
         </prerequisite>
 
@@ -109,17 +109,17 @@
 
         <!-- PluginPreRequisite 5 -->
         <prerequisite requisiteId="5" requisiteName="Check_Existing_Package_Before_Install">
-            <testStep testStepId="1" name="Check_Existing_Package" method="List_Package_Info" pluginName="PackageManager" saveResult="true">
-                <resultGeneration useMethodTag="packagemanager_list_packages">
+            <testStep testStepId="1" name="Check_Existing_Package" method="List_Package_Info" pluginName="AppPackageManager" saveResult="true">
+                <resultGeneration useMethodTag="app_packagemanager_list_packages">
                     <arguments value="exceptional_cases" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </resultGeneration>
             </testStep>
-            <testStep testStepId="2" name="Uninstall_Existing_Package" method="Uninstall_Package" pluginName="PackageManager" delay="10">
-                <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+            <testStep testStepId="2" name="Uninstall_Existing_Package" method="Uninstall_Package" pluginName="AppPackageManager" delay="10">
+                <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                 <params>
                     <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </params>
-                <resultGeneration useMethodTag="packagemanager_null_result_validation" arguments="empty_result_validation"/>
+                <resultGeneration useMethodTag="app_packagemanager_null_result_validation" arguments="empty_result_validation"/>
             </testStep>
             <testStep testStepId="3" name="Download_ValidParameters" method="Download_Package" pluginName="DownloadManager" saveResult="true" delay="5">
                 <params>
@@ -138,7 +138,7 @@
                     <expectedValues useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_MD5SUM_VALUE"/>
                 </resultGeneration>
             </testStep>
-            <testStep testStepId="6" name="Install" method="Install_Package" pluginName="PackageManager" delay="3">
+            <testStep testStepId="6" name="Install" method="Install_Package" pluginName="AppPackageManager" delay="3">
                 <params>
                     <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     <param tag="version" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_VERSION"/>
@@ -146,18 +146,24 @@
                     <param tag="name" useConfigFile="true" key="PACKAGEMANAGER_ADDITIONALMETADATA_NAME"/>
                     <param tag="value" useConfigFile="true" key="PACKAGEMANAGER_ADDITIONALMETADATA_VALUE"/>
                 </params>
-                <resultGeneration useMethodTag="packagemanager_null_result_validation"/>
+                <resultGeneration useMethodTag="app_packagemanager_null_result_validation"/>
             </testStep>
-            <testStep testStepId="7" name="Verify_Installed_Package" method="List_Package_Info" pluginName="PackageManager" delay="5">
-                <resultGeneration useMethodTag="packagemanager_check_install_package">
+            <testStep testStepId="7" name="Verify_Installed_Package" method="List_Package_Info" pluginName="AppPackageManager" delay="5">
+                <resultGeneration useMethodTag="app_packagemanager_check_install_package">
                     <expectedValues useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </resultGeneration>
             </testStep>
         </prerequisite>
+
+        <!-- PluginPreRequisite 6 -->
+        <prerequisite requisiteId="6" requisiteName="Register_And_Listen_Events" type="eventRegister" trace="false">
+            <event pluginName="AppManager" eventName="Event_On_App_Lifecycle_State_Changed"/>
+        </prerequisite>
     </pluginPreRequisite>
 
+    <!-- AppManager L1 Testcases -->
     <!-- TestCases 01 -->
-    <testCase testCaseId="AM_01" testCaseName="AppManager_Check_Response_Get_Installed_Apps" desc="Check the response when applications are installed">
+    <testCase testCaseId="AM_01" testCaseName="AppManager_Get_Installed_Apps" desc="Check the response when applications are installed">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_Installed_Apps" method="Get_Installed_Apps">
             <resultGeneration useMethodTag="appmanager_check_getinstalledapps_status">
@@ -167,7 +173,7 @@
     </testCase>
 
     <!-- TestCases 02 -->
-    <testCase testCaseId="AM_02" testCaseName="AppManager_Verify_IsInstalled_Valid_AppId" desc="Verify isInstalled with a valid appId of an installed application">
+    <testCase testCaseId="AM_02" testCaseName="AppManager_IsInstalled_Valid_AppId" desc="Verify isInstalled with a valid appId of an installed application">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_IsInstalled" method="Is_Installed">
             <params>
@@ -178,7 +184,7 @@
     </testCase>
 
     <!-- TestCases 03 -->
-    <testCase testCaseId="AM_03" testCaseName="AppManager_Verify_IsInstalled_With_Invalid_AppId" desc="Verify isInstalled with an invalid appId of an application that is not installed">
+    <testCase testCaseId="AM_03" testCaseName="AppManager_IsInstalled_With_Invalid_AppId" desc="Verify isInstalled with an invalid appId of an application that is not installed">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_IsInstalled_With_Invalid_AppId" method="Is_Installed">
             <params>
@@ -189,7 +195,7 @@
     </testCase>
 
     <!-- TestCases 04 -->
-    <testCase testCaseId="AM_04" testCaseName="AppManager_Verify_IsInstalled_Empty_AppId" desc="Verify isInstalled with an empty string as appId">
+    <testCase testCaseId="AM_04" testCaseName="AppManager_IsInstalled_Empty_AppId" desc="Verify isInstalled with an empty string as appId">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_IsInstalled_Empty_AppId" method="Is_Installed">
             <params>
@@ -200,7 +206,7 @@
     </testCase>
 
     <!-- TestCases 05 -->
-    <testCase testCaseId="AM_05" testCaseName="AppManager_Verify_IsInstalled_NonExistent_AppId" desc="Verify isInstalled with a non-existent appId (e.g., random string)">
+    <testCase testCaseId="AM_05" testCaseName="AppManager_IsInstalled_NonExistent_AppId" desc="Verify isInstalled with a non-existent appId (e.g., random string)">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_IsInstalled_NonExistent_AppId" method="Is_Installed">
             <params>
@@ -211,7 +217,7 @@
     </testCase>
 
     <!-- TestCases 06 -->
-    <testCase testCaseId="AM_06" testCaseName="AppManager_Verify_IsInstalled_Numeric_AppId" desc="Verify isInstalled with a numeric value as appId">
+    <testCase testCaseId="AM_06" testCaseName="AppManager_IsInstalled_Numeric_AppId" desc="Verify isInstalled with a numeric value as appId">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_IsInstalled_Numeric_AppId" method="Numeric_Is_Installed">
             <params>
@@ -222,7 +228,7 @@
     </testCase>
 
     <!-- TestCases 07 -->
-    <testCase testCaseId="AM_07" testCaseName="AppManager_Verify_IsInstalled_SpecialChar_AppId" desc="Verify isInstalled with a special character string as appId">
+    <testCase testCaseId="AM_07" testCaseName="AppManager_IsInstalled_SpecialChar_AppId" desc="Verify isInstalled with a special character string as appId">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_IsInstalled_SpecialChar_AppId" method="Is_Installed">
             <params>
@@ -233,7 +239,7 @@
     </testCase>
 
     <!-- TestCases 08 -->
-    <testCase testCaseId="AM_08" testCaseName="AppManager_Verify_IsInstalled_Long_AppId" desc="Verify isInstalled with a very long string as appId">
+    <testCase testCaseId="AM_08" testCaseName="AppManager_IsInstalled_Long_AppId" desc="Verify isInstalled with a very long string as appId">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_IsInstalled_Long_AppId" method="Is_Installed">
             <params>
@@ -244,7 +250,7 @@
     </testCase>
 
     <!-- TestCases 09 -->
-    <testCase testCaseId="AM_09" testCaseName="AppManager_Verify_IsInstalled_With_Whitespace_AppId" desc="Verify isInstalled with a appId containing spaces or whitespace characters">
+    <testCase testCaseId="AM_09" testCaseName="AppManager_IsInstalled_With_Whitespace_AppId" desc="Verify isInstalled with an appId containing spaces or whitespace characters">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_IsInstalled_Whitespace_AppId" method="Is_Installed">
             <params>
@@ -255,7 +261,7 @@
     </testCase>
 
     <!-- TestCases 10 -->
-    <testCase testCaseId="AM_10" testCaseName="AppManager_Verify_IsInstalled_Mixed_Alphanumeric_SpecialChars" desc="Verify isInstalled with a appId containing mixed alphanumeric and special characters">
+    <testCase testCaseId="AM_10" testCaseName="AppManager_IsInstalled_Mixed_Alphanumeric_SpecialChars" desc="Verify isInstalled with an appId containing mixed alphanumeric and special characters">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_IsInstalled" method="Is_Installed">
             <params>
@@ -266,7 +272,7 @@
     </testCase>
 
     <!-- TestCases 11 -->
-    <testCase testCaseId="AM_11" testCaseName="AppManager_Check_Response_Get_Loaded_Apps" desc="Retrieves a list of applications currently loaded">
+    <testCase testCaseId="AM_11" testCaseName="AppManager_Get_Loaded_Apps" desc="Retrieves a list of applications currently loaded">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_Loaded_Apps" method="Get_Loaded_Apps">
             <resultGeneration useMethodTag="appmanager_check_getLoadedApps_status" arguments="empty_result_validation"/>
@@ -284,7 +290,7 @@
                     </resultGeneration>
                 </testStep>
                 <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </params>
@@ -296,8 +302,6 @@
         <testStep testStepId="1" name="Launch_App_Valid_Param" method="Launch_App">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                <param tag="intent" value=""/>
-                <param tag="launchArgs" value=""/>
             </params>
             <resultGeneration useMethodTag="appmanager_null_result_validation"/>
         </testStep>
@@ -320,38 +324,34 @@
     </testCase>
 
     <!-- TestCases 13 -->
-    <testCase testCaseId="AM_13" testCaseName="AppManager_LaunchApp_Invalid_AppId" desc="Verify that the launchApp method fails gracefully when an invalid appId is provided, while intent and launchArgs are valid">
+    <testCase testCaseId="AM_13" testCaseName="AppManager_LaunchApp_Invalid_AppId" desc="Verify that the launchApp method fails gracefully when an invalid appId is provided">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Launch_App_Invalid_AppId" method="Launch_App">
             <params>
                 <param tag="appId" value="InvalidAppId"/>
-                <param tag="intent" value=""/>
-                <param tag="launchArgs" value=""/>
             </params>
             <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
     <!-- TestCases 14 -->
-    <testCase testCaseId="AM_14" testCaseName="AppManager_LaunchApp_Invalid_Intent" desc="Verify that the launchApp method fails gracefully when an invalid intent is provided, while appId and launchArgs are valid">
+    <testCase testCaseId="AM_14" testCaseName="AppManager_LaunchApp_Invalid_Intent" desc="Verify that the launchApp method fails gracefully when an invalid intent is provided, while appId is valid">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Launch_App_Invalid_Intent" method="Launch_App">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 <param tag="intent" value="InvalidIntent"/>
-                <param tag="launchArgs" value=""/>
             </params>
             <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
     <!-- TestCases 15 -->
-    <testCase testCaseId="AM_15" testCaseName="AppManager_LaunchApp_Invalid_LaunchArgs" desc="Verify that the launchApp method fails gracefully when an invalid launchArgs is provided, while appId and intent are valid">
+    <testCase testCaseId="AM_15" testCaseName="AppManager_LaunchApp_Invalid_LaunchArgs" desc="Verify that the launchApp method fails gracefully when an invalid launchArgs is provided, while appId is valid">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Launch_App_Invalid_LaunchArgs" method="Launch_App">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                <param tag="intent" value=""/>
                 <param tag="launchArgs" value="InvalidSource"/>
             </params>
             <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
@@ -372,38 +372,34 @@
     </testCase>
 
     <!-- TestCases 17 -->
-    <testCase testCaseId="AM_17" testCaseName="AppManager_LaunchApp_Empty_AppId" desc="Verify that the launchApp method fails gracefully when the appId parameter is empty, while intent and launchArgs are provided">
+    <testCase testCaseId="AM_17" testCaseName="AppManager_LaunchApp_Empty_AppId" desc="Verify that the launchApp method fails gracefully when the appId parameter is empty">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Launch_App_Empty_AppId" method="Launch_App">
             <params>
                 <param tag="appId" value=""/>
-                <param tag="intent" value=""/>
-                <param tag="launchArgs" value=""/>
             </params>
-            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="Invalid Parameter"/>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
     <!-- TestCases 18 -->
-    <testCase testCaseId="AM_18" testCaseName="AppManager_LaunchApp_Fail_Gracefully_Empty_Intent" desc="Verify that the launchApp method fails gracefully when the intent parameter is empty, while appId and launchArgs are provided">
+    <testCase testCaseId="AM_18" testCaseName="AppManager_LaunchApp_Fail_Gracefully_Empty_Intent" desc="Verify that the launchApp method fails gracefully when the intent parameter is empty, while appId is provided">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Launch_App_Empty_Intent" method="Launch_App">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 <param tag="intent" value=""/>
-                <param tag="launchArgs" value=""/>
             </params>
             <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
     <!-- TestCases 19 -->
-    <testCase testCaseId="AM_19" testCaseName="AppManager_LaunchApp_Fail_Gracefully_Empty_LaunchArgs" desc="Verify that the launchApp method fails gracefully when the launchArgs parameter is empty, while appId and intent are provided">
+    <testCase testCaseId="AM_19" testCaseName="AppManager_LaunchApp_Fail_Gracefully_Empty_LaunchArgs" desc="Verify that the launchApp method fails gracefully when the launchArgs parameter is empty, while appId is provided">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Launch_App_Empty_LaunchArgs" method="Launch_App">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                <param tag="intent" value=""/>
                 <param tag="launchArgs" value=""/>
             </params>
             <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
@@ -414,7 +410,7 @@
     <testCase testCaseId="AM_20" testCaseName="AppManager_LaunchApp_Fail_Gracefully_Without_Params" desc="Verify that the launchApp method fails gracefully when all parameters appId, intent, and launchArgs are missing">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Launch_App_Without_Params" method="Launch_App">
-            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="Invalid Parameter"/>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
@@ -432,7 +428,7 @@
     </testCase>
 
     <!-- TestCases 22 -->
-    <testCase testCaseId="AM_22" testCaseName="AppManager_Verify_preloadApp_valid_Params" desc="Verify preloadApp with a valid params when provided with a valid appId and launchArgs">
+    <testCase testCaseId="AM_22" testCaseName="AppManager_PreloadApp_Valid_Param" desc="Verify preloadApp with a valid param when provided with a valid appId">
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
@@ -442,7 +438,7 @@
                     </resultGeneration>
                 </testStep>
                 <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </params>
@@ -451,10 +447,9 @@
             </prerequisite>
         </testCasePreRequisite>
 
-        <testStep testStepId="1" name="Preload_App_valid_Params" method="Preload_App">
+        <testStep testStepId="1" name="PreloadApp_Valid_Param" method="Preload_App">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                <param tag="launchArgs" value=""/>
             </params>
             <resultGeneration useMethodTag="appmanager_null_result_validation"/>
         </testStep>
@@ -479,60 +474,57 @@
     <!-- TestCases 23 -->
     <testCase testCaseId="AM_23" testCaseName="AppManager_PreloadApp_Empty_AppId" desc="Verify preloadApp with an empty string as appId">
         <testCaseInfo testCaseType="direct"/>
-        <testStep testStepId="1" name="Preload_App_Empty_AppId" method="Preload_App">
+        <testStep testStepId="1" name="PreloadApp_Empty_AppId" method="Preload_App">
             <params>
                 <param tag="appId" value=""/>
-                <param tag="launchArgs" value=""/>
             </params>
-            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="Invalid Parameter"/>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
     <!-- TestCases 24 -->
     <testCase testCaseId="AM_24" testCaseName="AppManager_PreloadApp_Empty_LaunchArgs" desc="Verify preloadApp with an empty string as launchArgs">
         <testCaseInfo testCaseType="direct"/>
-        <testStep testStepId="1" name="Preload_App_Empty_LaunchArgs" method="Preload_App">
+        <testStep testStepId="1" name="PreloadApp_Empty_LaunchArgs" method="Preload_App">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 <param tag="launchArgs" value=""/>
             </params>
-            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="Invalid Parameter"/>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
     <!-- TestCases 25 -->
-    <testCase testCaseId="AM_25" testCaseName="AppManager_PreloadApp_Special_Char_AppId" desc="Verify preloadApp with a appId containing special characters">
+    <testCase testCaseId="AM_25" testCaseName="AppManager_PreloadApp_Special_Char_AppId" desc="Verify preloadApp with an appId containing special characters">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Preload_App_Special_Char_AppId" method="Preload_App">
             <params>
                 <param tag="appId" value="()^*!"/>
-                <param tag="launchArgs" value=""/>
             </params>
-            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="Invalid Parameter"/>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
     <!-- TestCases 26 -->
     <testCase testCaseId="AM_26" testCaseName="AppManager_PreloadApp_Special_Char_LaunchArgs" desc="Verify preloadApp with launchArgs containing special characters">
         <testCaseInfo testCaseType="direct"/>
-        <testStep testStepId="1" name="Preload_App_Special_Char_LaunchArgs" method="Preload_App">
+        <testStep testStepId="1" name="PreloadApp_Special_Char_LaunchArgs" method="Preload_App">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 <param tag="launchArgs" value="()*^!"/>
             </params>
-            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="Invalid Parameter"/>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
     <!-- TestCases 27 -->
-    <testCase testCaseId="AM_27" testCaseName="AppManager_Verify_preloadApp_with_numeric_AppId" desc="Verify preloadApp with a appId containing only numeric characters">
+    <testCase testCaseId="AM_27" testCaseName="AppManager_PreloadApp_with_Numeric_AppId" desc="Verify preloadApp with an appId containing only numeric characters">
         <testCaseInfo testCaseType="direct"/>
-        <testStep testStepId="1" name="Preload_App_with_numeric_AppId" method="Numeric_Preload_App">
+        <testStep testStepId="1" name="PreloadApp_with_Numeric_AppId" method="Numeric_Preload_App">
             <params>
                 <param tag="appId" value="123456"/>
-                <param tag="launchArgs" value=""/>
             </params>
-            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="Invalid Parameter"/>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
@@ -544,36 +536,35 @@
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 <param tag="launchArgs" value="123456"/>
             </params>
-            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="Invalid Parameter"/>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
     <!-- TestCases 29 -->
-    <testCase testCaseId="AM_29" testCaseName="AppManager_Verify_preloadApp_with_alphanumeric_AppId" desc="Verify preloadApp with an appId containing a mix of alphanumeric characters">
+    <testCase testCaseId="AM_29" testCaseName="AppManager_PreloadApp_with_Alphanumeric_AppId" desc="Verify preloadApp with an appId containing a mix of alphanumeric characters">
         <testCaseInfo testCaseType="direct"/>
-        <testStep testStepId="1" name="Preload_App_with_alphanumeric_AppId" method="Preload_App">
+        <testStep testStepId="1" name="PreloadApp_with_Alphanumeric_AppId" method="Preload_App">
             <params>
                 <param tag="appId" value="abc123XYZ"/>
-                <param tag="launchArgs" value=""/>
             </params>
-            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="Invalid Parameter"/>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
     <!-- TestCases 30 -->
-    <testCase testCaseId="AM_30" testCaseName="AppManager_Verify_preloadApp_with_alphanumeric_LaunchArgs" desc="Verify preloadApp with launchArgs containing a mix of alphanumeric characters">
+    <testCase testCaseId="AM_30" testCaseName="AppManager_PreloadApp_with_Alphanumeric_LaunchArgs" desc="Verify preloadApp with launchArgs containing a mix of alphanumeric characters">
         <testCaseInfo testCaseType="direct"/>
-        <testStep testStepId="1" name="Preload_App_with_alphanumeric_launchArgs" method="Preload_App">
+        <testStep testStepId="1" name="PreloadApp_with_Alphanumeric_LaunchArgs" method="Preload_App">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 <param tag="launchArgs" value="arg1Value2Test3"/>
             </params>
-            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="Invalid Parameter"/>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
     <!-- TestCases 31 -->
-    <testCase testCaseId="AM_31" testCaseName="AppManager_PreloadApp_Valid_AppId_Already_Preloaded" desc="Verify preloadApp with a appId that is a valid application but is already preloaded">
+    <testCase testCaseId="AM_31" testCaseName="AppManager_PreloadApp_Valid_AppId_Already_Preloaded" desc="Verify preloadApp with an appId that is a valid application but is already preloaded">
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
@@ -583,7 +574,7 @@
                     </resultGeneration>
                 </testStep>
                 <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </params>
@@ -592,10 +583,9 @@
             </prerequisite>
         </testCasePreRequisite>
 
-        <testStep testStepId="1" name="Preload_App_Valid_AppId" method="Preload_App">
+        <testStep testStepId="1" name="PreloadApp_Valid_AppId" method="Preload_App">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                <param tag="launchArgs" value=""/>
             </params>
             <resultGeneration useMethodTag="appmanager_null_result_validation"/>
         </testStep>
@@ -604,10 +594,9 @@
                 <expectedValues value="APP_STATE_PAUSED" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
             </resultGeneration>
         </testStep>
-        <testStep testStepId="3" name="Preload_App_Valid_AppId_Already_Preloaded" method="Preload_App" delay="3">
+        <testStep testStepId="3" name="PreloadApp_Valid_AppId_Already_Preloaded" method="Preload_App" delay="3">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                <param tag="launchArgs" value=""/>
             </params>
             <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
@@ -629,23 +618,21 @@
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
-                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" saveResult="true">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" delay="5" saveResult="true">
                     <resultGeneration useMethodTag="appmanager_check_loaded_apps">
                         <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </resultGeneration>
                 </testStep>
                 <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </params>
                     <resultGeneration useMethodTag="appmanager_null_result_validation"/>
                 </testStep>
-                <testStep testStepId="3" name="Launch_App_Valid_Params" method="Launch_App">
+                <testStep testStepId="3" name="Launch_App_Valid_Params" method="Launch_App" delay="5">
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                        <param tag="intent" value=""/>
-                        <param tag="launchArgs" value=""/>
                     </params>
                     <resultGeneration useMethodTag="appmanager_null_result_validation"/>
                 </testStep>
@@ -657,7 +644,7 @@
             </prerequisite>
         </testCasePreRequisite>
 
-	<testStep testStepId="1" name="Close_App_Valid_Params" method="Close_App">
+	<testStep testStepId="1" name="Close_App_Valid_Params" method="Close_App" delay="5">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
             </params>
@@ -666,7 +653,7 @@
 
         <testCasePostRequisite>
             <postrequisite requisiteId="1" requisiteName="Terminate_Application">
-                <testStep testStepId="1" name="Terminate_App_Valid_Param" method="Terminate_App">
+                <testStep testStepId="1" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </params>
@@ -725,23 +712,21 @@
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
-                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" saveResult="true">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" delay="5" saveResult="true">
                     <resultGeneration useMethodTag="appmanager_check_loaded_apps">
                         <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </resultGeneration>
                 </testStep>
                 <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </params>
                     <resultGeneration useMethodTag="appmanager_null_result_validation"/>
                 </testStep>
-                <testStep testStepId="3" name="Launch_App_Valid_Params" method="Launch_App">
+                <testStep testStepId="3" name="Launch_App_Valid_Params" method="Launch_App" delay="5">
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                        <param tag="intent" value=""/>
-                        <param tag="launchArgs" value=""/>
                     </params>
                     <resultGeneration useMethodTag="appmanager_null_result_validation"/>
                 </testStep>
@@ -753,7 +738,7 @@
             </prerequisite>
         </testCasePreRequisite>
 
-        <testStep testStepId="1" name="Terminate_App_Valid_Param" method="Terminate_App">
+        <testStep testStepId="1" name="Terminate_App_Valid_Param" method="Terminate_App" delay="5">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
             </params>
@@ -839,7 +824,7 @@
     </testCase>
 
     <!--- TestCase 45 -->
-    <testCase testCaseId="AM_45" testCaseName="AppManager_StartSystemApp_Special_Char_AppId" desc="Verify startSystemApp with a appId containing special characters">
+    <testCase testCaseId="AM_45" testCaseName="AppManager_StartSystemApp_Special_Char_AppId" desc="Verify startSystemApp with an appId containing special characters">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Start_System_App_Special_Char" method="Start_System_App">
             <params>
@@ -918,7 +903,7 @@
     </testCase>
 
     <!-- TestCase 51 -->
-    <testCase testCaseId="AM_51" testCaseName="AppManager_StopSystemApp_Special_Char_AppId" desc="Verify stopSystemApp with a appId containing special characters">
+    <testCase testCaseId="AM_51" testCaseName="AppManager_StopSystemApp_Special_Char_AppId" desc="Verify stopSystemApp with an appId containing special characters">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Stop_System_App_Special_Char" method="Stop_System_App">
             <params>
@@ -929,7 +914,7 @@
     </testCase>
 
     <!-- TestCase 52 -->
-    <testCase testCaseId="AM_52" testCaseName="AppManager_StopSystemApp_Numeric_AppId" desc="Verify stopSystemApp with a appId containing only numeric values">
+    <testCase testCaseId="AM_52" testCaseName="AppManager_StopSystemApp_Numeric_AppId" desc="Verify stopSystemApp with an appId containing only numeric values">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Stop_System_App_Numeric_AppId" method="Numeric_Stop_System_App">
             <params>
@@ -940,7 +925,7 @@
     </testCase>
 
     <!-- TestCase 53 -->
-    <testCase testCaseId="AM_53" testCaseName="AppManager_StopSystemApp_Alphanumeric_AppId" desc="Verify stopSystemApp with a appId containing a mix of alphanumeric characters">
+    <testCase testCaseId="AM_53" testCaseName="AppManager_StopSystemApp_Alphanumeric_AppId" desc="Verify stopSystemApp with an appId containing a mix of alphanumeric characters">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Stop_System_App_Alphanumeric_AppId" method="Stop_System_App">
             <params>
@@ -955,23 +940,21 @@
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
-                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" saveResult="true">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" delay="5" saveResult="true">
                     <resultGeneration useMethodTag="appmanager_check_loaded_apps">
                         <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </resultGeneration>
                 </testStep>
                 <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </params>
                     <resultGeneration useMethodTag="appmanager_null_result_validation"/>
                 </testStep>
-                <testStep testStepId="3" name="Launch_App_Valid_Params" method="Launch_App">
+                <testStep testStepId="3" name="Launch_App_Valid_Params" method="Launch_App" delay="5">
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                        <param tag="intent" value=""/>
-                        <param tag="launchArgs" value=""/>
                     </params>
                     <resultGeneration useMethodTag="appmanager_null_result_validation"/>
                 </testStep>
@@ -983,7 +966,7 @@
             </prerequisite>
         </testCasePreRequisite>
 
-        <testStep testStepId="1" name="Kill_App_Valid_Param" method="Kill_App">
+        <testStep testStepId="1" name="Kill_App_Valid_Param" method="Kill_App" delay="5">
             <params>
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
             </params>
@@ -1153,7 +1136,7 @@
     </testCase>
 
     <!-- TestCase 69 -->
-    <testCase testCaseId="AM_69" testCaseName="ClearAppData_Numeric_AppId" desc="Verify clearAppData with appId containing only numeric characters">
+    <testCase testCaseId="AM_69" testCaseName="AppManager_ClearAppData_Numeric_AppId" desc="Verify clearAppData with appId containing only numeric characters">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Clear_App_Data_Numeric_AppId" method="Numeric_Clear_App_Data">
             <params>
@@ -1183,7 +1166,7 @@
     </testCase>
 
     <!-- TestCase 72 -->
-    <testCase testCaseId="AM_72" testCaseName="AppManager_SetAppProperty_ValidAppId_Delay_10" desc="Verify setAppProperty sets key 'delay' to value '10' for the valid appId">
+    <testCase testCaseId="AM_72" testCaseName="AppManager_SetAppProperty_ValidAppId_With_Delay" desc="Verify setAppProperty sets key 'delay' to value '10' for the valid appId">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Set_App_Property_Delay_10" method="Set_App_Property">
             <params>
@@ -1198,7 +1181,7 @@
                 <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 <param tag="key" value="delay"/>
             </params>
-            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+	    <resultGeneration useMethodTag="appmanger_check_appproperty_status" expectedValues="10"/>
         </testStep>
     </testCase>
 
@@ -1384,6 +1367,943 @@
         </testStep>
     </testCase>
 
+    <!-- TestCase 88 -->
+    <testCase testCaseId="AM_88" testCaseName="AppManager_GetAppProperty_ValidAppId_ValidKey_Pinlock" desc="Verify getAppProperty with valid appId and valid key as pinlock">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Get_App_Property_Valid_Params" method="Get_App_Property">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                <param tag="key" value="pinlock"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_non_empty_result_check"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 89 -->
+    <testCase testCaseId="AM_89" testCaseName="AppManager_GetAppProperty_ValidAppId_ValidKey_InactivePriority" desc="Verify getAppProperty with valid appId and valid key as inactivePriority">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Get_App_Property_Valid_Params" method="Get_App_Property">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                <param tag="key" value="inactivePriority"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_non_empty_result_check"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 90 -->
+    <testCase testCaseId="AM_90" testCaseName="AppManager_GetAppProperty_NumericAppId_NumericKey" desc="Verify getAppProperty with numeric appId and numeric key">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Get_App_Property_Numeric_Params" method="Get_App_Property">
+            <params>
+                <param tag="appId" value="123"/>
+                <param tag="key" value="456"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 91 -->
+    <testCase testCaseId="AM_91" testCaseName="AppManager_ActivateSystemApp_Valid_AppId" desc="Verify activateSystemApp with a valid appId of an installed device application">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Start_System_App">
+                <testStep testStepId="1" name="Start_System_App" method="Start_System_App">
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_SYSTEM_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Activate_System_App" method="Activate_System_App">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_SYSTEM_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+
+        <testCasePostRequisite>
+            <postrequisite requisiteId="1" requisiteName="Stop_System_App">
+                <testStep testStepId="1" name="Stop_System_App" method="Stop_System_App">
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_SYSTEM_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </postrequisite>
+        </testCasePostRequisite>
+    </testCase>
+
+    <!-- TestCase 92 -->
+    <testCase testCaseId="AM_92" testCaseName="AppManager_ActivateSystemApp_Invalid_AppId" desc="Verify activateSystemApp with an invalid appId that does not exist in the device">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Activate_System_App_Invalid_AppId" method="Activate_System_App">
+            <params>
+                <param tag="appId" value="InvalidAppId"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 93 -->
+    <testCase testCaseId="AM_93" testCaseName="AppManager_ActivateSystemApp_Empty_AppId" desc="Verify activateSystemApp with an empty string as appId">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Activate_System_App_Empty_AppId" method="Activate_System_App">
+            <params>
+                <param tag="appId" value=""/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 94 -->
+    <testCase testCaseId="AM_94" testCaseName="AppManager_ActivateSystemApp_Special_Char_AppId" desc="Verify activateSystemApp with an appId containing special characters">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Activate_System_App_Special_Char" method="Activate_System_App">
+            <params>
+                <param tag="appId" value="()^*!"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 95 -->
+    <testCase testCaseId="AM_95" testCaseName="AppManager_ActivateSystemApp_Numeric_AppId" desc="Verify activateSystemApp with an appId containing only numeric characters">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Activate_System_App_Numeric_AppId" method="Numeric_Activate_System_App">
+            <params>
+                <param tag="appId" value="12345"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 96 -->
+    <testCase testCaseId="AM_96" testCaseName="AppManager_ActivateSystemApp_Without_Param" desc="Verify activateSystemApp fails gracefully when called without parameter">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Activate_System_App_Without_Param" method="Activate_System_App">
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 97 -->
+    <testCase testCaseId="AM_97" testCaseName="AppManager_DeactivateSystemApp_Valid_AppId" desc="Verify deactivateSystemApp with a valid appId of an installed device application">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Start_System_App">
+                <testStep testStepId="1" name="Start_System_App" method="Start_System_App">
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_SYSTEM_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+                <testStep testStepId="2" name="Activate_System_App" method="Activate_System_App">
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_SYSTEM_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Deactivate_System_App" method="Deactivate_System_App">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_SYSTEM_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+
+        <testCasePostRequisite>
+            <postrequisite requisiteId="1" requisiteName="Stop_System_App">
+                <testStep testStepId="1" name="Stop_System_App" method="Stop_System_App">
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_SYSTEM_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </postrequisite>
+        </testCasePostRequisite>
+    </testCase>
+
+    <!-- TestCase 98 -->
+    <testCase testCaseId="AM_98" testCaseName="AppManager_DeactivateSystemApp_Invalid_AppId" desc="Verify deactivateSystemApp with an invalid appId that does not exist in the device">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Deactivate_System_App_Invalid_AppId" method="Deactivate_System_App">
+            <params>
+                <param tag="appId" value="InvalidAppId"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 99 -->
+    <testCase testCaseId="AM_99" testCaseName="AppManager_DeactivateSystemApp_Empty_AppId" desc="Verify deactivateSystemApp with an empty string as appId">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Deactivate_System_App_Empty_AppId" method="Deactivate_System_App">
+            <params>
+                <param tag="appId" value=""/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 100 -->
+    <testCase testCaseId="AM_100" testCaseName="AppManager_DeactivateSystemApp_Special_Char_AppId" desc="Verify deactivateSystemApp with an appId containing special characters">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Deactivate_System_App_Special_Char" method="Deactivate_System_App">
+            <params>
+                <param tag="appId" value="()^*!"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 101 -->
+    <testCase testCaseId="AM_101" testCaseName="AppManager_DeactivateSystemApp_Numeric_AppId" desc="Verify deactivateSystemApp with an appId containing only numeric characters">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Deactivate_System_App_Numeric_AppId" method="Numeric_Deactivate_System_App">
+            <params>
+                <param tag="appId" value="12345"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 102 -->
+    <testCase testCaseId="AM_102" testCaseName="AppManager_DeactivateSystemApp_Without_Param" desc="Verify deactivateSystemApp fails gracefully when called without parameter">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Deactivate_System_App_Without_Param" method="Deactivate_System_App">
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 103 -->
+    <testCase testCaseId="AM_103" testCaseName="AppManager_HibernateSystemApp_Valid_AppId" desc="Verify hibernateSystemApp with a valid appId of an installed device application">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Start_System_App">
+                <testStep testStepId="1" name="Start_System_App" method="Start_System_App">
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_SYSTEM_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+                <testStep testStepId="2" name="Activate_System_App" method="Activate_System_App">
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_SYSTEM_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Hibernate_System_App" method="Hibernate_System_App">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_SYSTEM_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+
+        <testCasePostRequisite>
+            <postrequisite requisiteId="1" requisiteName="Stop_System_App">
+                <testStep testStepId="1" name="Stop_System_App" method="Stop_System_App">
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_SYSTEM_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </postrequisite>
+        </testCasePostRequisite>
+    </testCase>
+
+    <!-- TestCase 104 -->
+    <testCase testCaseId="AM_104" testCaseName="AppManager_HibernateSystemApp_Invalid_AppId" desc="Verify hibernateSystemApp with an invalid appId that does not exist in the device">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Hibernate_System_App_Invalid_AppId" method="Hibernate_System_App">
+            <params>
+                <param tag="appId" value="InvalidAppId"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 105 -->
+    <testCase testCaseId="AM_105" testCaseName="AppManager_HibernateSystemApp_Empty_AppId" desc="Verify hibernateSystemApp with an empty string as appId">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Hibernate_System_App_Empty_AppId" method="Hibernate_System_App">
+            <params>
+                <param tag="appId" value=""/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 106 -->
+    <testCase testCaseId="AM_106" testCaseName="AppManager_HibernateSystemApp_Special_Char_AppId" desc="Verify hibernateSystemApp with an appId containing special characters">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Hibernate_System_App_Special_Char" method="Hibernate_System_App">
+            <params>
+                <param tag="appId" value="()^*!"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 107 -->
+    <testCase testCaseId="AM_107" testCaseName="AppManager_HibernateSystemApp_Numeric_AppId" desc="Verify hibernateSystemApp with an appId containing only numeric characters">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Hibernate_System_App_Numeric_AppId" method="Numeric_Hibernate_System_App">
+            <params>
+                <param tag="appId" value="12345"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 108 -->
+    <testCase testCaseId="AM_108" testCaseName="AppManager_HibernateSystemApp_Without_Param" desc="Verify hibernateSystemApp fails gracefully when called without parameter">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Hibernate_System_App_Without_Param" method="Hibernate_System_App">
+            <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase 109-->
+    <testCase testCaseId="AM_109" testCaseName="AppManager_Max_Inactive_Ramusage" desc="Verify the successful retrieval of the maximum inactive ram usage">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Get_Max_Inactive_Ramusage" method="Get_Max_Inactive_Ramusage">
+            <resultGeneration useMethodTag="appmanager_getmaxrunningapps_status"/>
+        </testStep>
+    </testCase>
+
+    <!-- AppManager L2 Testcases -->
+    <!-- TestCase L2_01 -->
+    <!-- The platform team confirmed that the documentation for the lock, unlock, and getLockedInfo APIs is incorrect; therefore, the related test case is being commented out -->
+    <!--
+    <testCase testCaseId="AM_L2_01" testCaseName="AppManager_App_Lock_Launch_Terminate_Unlock_Operations" desc="Verify that an app can be launched successfully after performing lock operation on the device">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" delay="5" saveResult="true">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Lock_Package_ValidParameters" method="Lock_Package" pluginName="AppPackageManager">
+            <params>
+                <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                <param tag="version" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_VERSION"/>
+                <param tag="lockReason" value="TestingPurpose"/>
+            </params>
+            <resultGeneration useMethodTag="app_packagemanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Launch_App_After_Lock" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="3" name="Check_App_Launched" method="Get_Loaded_Apps" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_loaded_apps" arguments="check_loaded_app">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="4" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="5" name="Unlock_Package" method="Unlock_Package" pluginName="AppPackageManager" delay="3">
+            <params>
+                <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                <param tag="version" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_VERSION"/>
+            </params>
+            <resultGeneration useMethodTag="app_packagemanager_null_result_validation"/>
+        </testStep>
+    </testCase>
+    -->
+
+    <!-- TestCase L2_02 -->
+    <!-- The platform team confirmed that the documentation for the lock, unlock, and getLockedInfo APIs is incorrect; therefore, the related test case is being commented out -->
+    <!--
+    <testCase testCaseId="AM_L2_02" testCaseName="AppManager_App_Launch_Terminate_Lock_Unlock_Operations" desc="Verify that an app can be launch, terminate, lock and unlock successfully">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" delay="5" saveResult="true">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Launch_App_Before_Lock" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_App_Launched" method="Get_Loaded_Apps" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_loaded_apps" arguments="check_loaded_app">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="3" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="4" name="Lock_Package_ValidParameters" method="Lock_Package" pluginName="AppPackageManager">
+            <params>
+                <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                <param tag="version" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_VERSION"/>
+                <param tag="lockReason" value="TestingPurpose"/>
+            </params>
+            <resultGeneration useMethodTag="app_packagemanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="5" name="Unlock_Package" method="Unlock_Package" pluginName="AppPackageManager">
+            <params>
+                <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                <param tag="version" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_VERSION"/>
+            </params>
+            <resultGeneration useMethodTag="app_packagemanager_null_result_validation"/>
+        </testStep>
+    </testCase>
+    -->
+
+    <!-- TestCase L2_03 -->
+    <!-- The platform team confirmed that the documentation for the lock, unlock, and getLockedInfo APIs is incorrect; therefore, the related test case is being commented out -->
+    <!--
+    <testCase testCaseId="AM_L2_03" testCaseName="AppManager_App_Launch_Kill_Lock_Unlock_Operations" desc="Verify that an app can be launch, kill, lock and unlock successfully">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" delay="5" saveResult="true">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Launch_App_Before_Lock" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_App_Launched" method="Get_Loaded_Apps" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_loaded_apps" arguments="check_loaded_app">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="3" name="Kill_App_Valid_Param" method="Kill_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="4" name="Lock_Package_ValidParameters" method="Lock_Package" pluginName="AppPackageManager">
+            <params>
+                <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                <param tag="version" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_VERSION"/>
+                <param tag="lockReason" value="TestingPurpose"/>
+            </params>
+            <resultGeneration useMethodTag="app_packagemanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="5" name="Unlock_Package" method="Unlock_Package" pluginName="AppPackageManager">
+            <params>
+                <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                <param tag="version" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_VERSION"/>
+            </params>
+            <resultGeneration useMethodTag="app_packagemanager_null_result_validation"/>
+        </testStep>
+    </testCase>
+    -->
+
+    <!-- TestCase L2_04 -->
+    <!-- The platform team confirmed that the documentation for the lock, unlock, and getLockedInfo APIs is incorrect; therefore, the related test case is being commented out -->
+    <!--
+    <testCase testCaseId="AM_L2_04" testCaseName="AppManager_App_Launch_Close_Lock_Unlock_Operations" desc="Verify that an app can be launch, close, lock and unlock successfully">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" delay="5" saveResult="true">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Launch_App_Before_Lock" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_App_Launched" method="Get_Loaded_Apps" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_loaded_apps" arguments="check_loaded_app">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="3" name="Close_App_Valid_Params" method="Close_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="4" name="Lock_Package_ValidParameters" method="Lock_Package" pluginName="AppPackageManager">
+            <params>
+                <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                <param tag="version" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_VERSION"/>
+                <param tag="lockReason" value="TestingPurpose"/>
+            </params>
+            <resultGeneration useMethodTag="app_packagemanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="5" name="Unlock_Package" method="Unlock_Package" pluginName="AppPackageManager">
+            <params>
+                <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                <param tag="version" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_VERSION"/>
+            </params>
+            <resultGeneration useMethodTag="app_packagemanager_null_result_validation"/>
+        </testStep>
+
+        <testCasePostRequisite>
+            <postrequisite requisiteId="1" requisiteName="Terminate_the_Launched_App">
+                <testStep testStepId="1" name="Terminate_App_Valid_Param" method="Terminate_App" delay="5">
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </postrequisite>
+        </testCasePostRequisite>
+    </testCase>
+    -->
+
+    <!-- TestCase L2_01 -->
+    <testCase testCaseId="AM_L2_01" testCaseName="AppManager_On_AppLifecycleStateChanged_Event_After_Close" desc="Verify that appLifecycleStateChanged event is received with correct parameters when an app is launched, closed">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" delay="5" saveResult="true">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Launch_App_Valid_Params" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_AppLifecycleStateChanged_Event_After_Launch" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" argumets="check_applifecyclestatechanged_event_after_launch">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="3" name="Close_App_Valid_Params" method="Close_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="4" name="Check_AppLifecycleStateChanged_Event_After_Close" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="3">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" arguments="check_applifecyclestatechanged_event_after_close">
+                <expectedValues value="APP_STATE_PAUSED" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="5" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase L2_02 -->
+    <testCase testCaseId="AM_L2_02" testCaseName="AppManager_On_AppLifecycleStateChanged_Event_After_Kill" desc="Verify that appLifecycleStateChanged event is received with correct parameters when an app is launched, killed">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" saveResult="true" delay="3">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Launch_App_Valid_Params" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_AppLifecycleStateChanged_Event_After_Launch" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" arguments="check_applifecyclestatechanged_event_after_launch">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="3" name="Kill_App_Valid_Param" method="Kill_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="4" name="Check_AppLifecycleStateChanged_Event_After_Kill" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="3">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" arguments="check_applifecyclestatechanged_event_after_kill">
+                <expectedValues value="APP_STATE_UNLOADED" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase L2_03 -->
+    <testCase testCaseId="AM_L2_03" testCaseName="AppManager_On_AppLifecycleStateChanged_Event_After_Terminate" desc="Verify that appLifecycleStateChanged event is received with correct parameters when an app is launched, terminated">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" saveResult="true" delay="3">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Launch_App_Valid_Params" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_AppLifecycleStateChanged_Event_After_Launch" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" arguments="check_applifecyclestatechanged_event_after_launch">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="3" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="4" name="Check_AppLifecycleStateChanged_Event_After_Terminate" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="3">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" arguments="check_applifecyclestatechanged_event_after_terminate">
+                <expectedValues value="APP_STATE_UNLOADED" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase L2_04 -->
+    <testCase testCaseId="AM_L2_04" testCaseName="AppManager_App_Launch_Twice" desc="Check that an app can be launched successfully after terminating the app which is launched previously">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" saveResult="true" delay="3">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Launch_App_First_Time" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_AppLifecycleStateChanged_Event_After_Launch" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" arguments="check_applifecyclestatechanged_event_after_launch">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="3" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="4" name="Launch_App_Second_Time" method="Launch_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="5" name="Check_AppLifecycleStateChanged_Event_After_Launch" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" arguments="check_applifecyclestatechanged_event_after_launch">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="6" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase L2_05 -->
+    <testCase testCaseId="AM_L2_05" testCaseName="AppManager_Get_Loaded_Apps_After_Launch" desc="Verify that the launched app is reflected in the list of loaded apps">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" saveResult="true" delay="3">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Launch_App_Valid_Params" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_AppLifecycleStateChanged_Event_After_Launch" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" arguments="check_applifecyclestatechanged_event_after_launch">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="3" name="Get_Loaded_Apps_After_Launch" method="Get_Loaded_Apps" delay="3">
+            <resultGeneration useMethodTag="appmanager_check_loaded_apps" arguments="check_loaded_app">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+
+        <testCasePostRequisite>
+            <postrequisite requisiteId="1" requisiteName="Terminate_the_Launched_App">
+                <testStep testStepId="1" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </postrequisite>
+        </testCasePostRequisite>
+    </testCase>
+
+    <!-- TestCase L2_06 -->
+    <testCase testCaseId="AM_L2_06" testCaseName="AppManager_Get_Loaded_Apps_After_Close" desc="Verify that the closed app is no longer reflected in the list of loaded apps">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" saveResult="true" delay="3">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Launch_App_Valid_Params" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_AppLifecycleStateChanged_Event_After_Launch" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" arguments="check_applifecyclestatechanged_event_after_launch">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="3" name="Close_App_Valid_Param" method="Close_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="4" name="Get_Loaded_Apps_After_Close" method="Get_Loaded_Apps" delay="3">
+            <resultGeneration useMethodTag="appmanager_check_loaded_apps" arguments="check_loaded_app">
+                <expectedValues value="APP_STATE_PAUSED" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+
+        <testCasePostRequisite>
+            <postrequisite requisiteId="1" requisiteName="Terminate_the_Launched_App">
+                <testStep testStepId="1" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </postrequisite>
+        </testCasePostRequisite>
+    </testCase>
+
+    <!-- TestCase L2_07 -->
+    <testCase testCaseId="AM_L2_07" testCaseName="AppManager_Get_Loaded_Apps_After_Kill" desc="Verify that the killed app is no longer reflected in the list of loaded apps">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" saveResult="true" delay="3">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+        <testStep testStepId="1" name="Launch_App_Valid_Params" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_AppLifecycleStateChanged_Event_After_Launch" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" arguments="check_applifecyclestatechanged_event_after_launch">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="3" name="Kill_App_Valid_Param" method="Kill_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="4" name="Get_Loaded_Apps_After_Kill" method="Get_Loaded_Apps" delay="3">
+            <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                <arguments value="check_loaded_app_not_present" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+    </testCase>
+
+    <!-- TestCase L2_08 -->
+    <testCase testCaseId="AM_L2_08" testCaseName="AppManager_Get_Loaded_Apps_After_Terminate" desc="Verify that the terminated app is no longer reflected in the list of loaded apps">
+        <testCaseInfo testCaseType="direct"/>
+        <testCasePreRequisite>
+            <prerequisite requisiteId="1" requisiteName="Terminate_Existing_App">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" saveResult="true" delay="3">
+                    <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                        <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </resultGeneration>
+                </testStep>
+                <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
+                    <params>
+                        <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+                    </params>
+                    <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+                </testStep>
+            </prerequisite>
+        </testCasePreRequisite>
+
+	<testStep testStepId="1" name="Launch_App_Valid_Params" method="Launch_App" delay="5">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_AppLifecycleStateChanged_Event_After_Launch" event="Event_On_App_Lifecycle_State_Changed" action="eventListener" delay="10">
+            <resultGeneration useMethodTag="appmanager_check_applifecyclestatechanged_event" arguments="check_applifecyclestatechanged_event_after_launch">
+                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+        <testStep testStepId="3" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
+            <params>
+                <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </params>
+            <resultGeneration useMethodTag="appmanager_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="4" name="Get_Loaded_Apps_After_Terminate" method="Get_Loaded_Apps" delay="3">
+            <resultGeneration useMethodTag="appmanager_check_loaded_apps">
+                <arguments value="check_loaded_app_not_present" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
+            </resultGeneration>
+        </testStep>
+    </testCase>
+
     <pluginPostRequisite>
         <!-- PluginPostRequisite 1 -->
         <postrequisite requisiteId="1" requisiteName="Uninstall_Package">
@@ -1393,23 +2313,23 @@
                 </resultGeneration>
             </testStep>
             <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" delay="3">
-                <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+                <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                 <params>
                     <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </params>
                 <resultGeneration useMethodTag="appmanager_null_result_validation"/>
             </testStep>
-            <testStep testStepId="3" name="Check_Package_Info" method="List_Package_Info" pluginName="PackageManager" saveResult="true">
-                <resultGeneration useMethodTag="packagemanager_list_packages">
+            <testStep testStepId="3" name="Check_Package_Info" method="List_Package_Info" pluginName="AppPackageManager" saveResult="true">
+                <resultGeneration useMethodTag="app_packagemanager_list_packages">
                     <arguments value="exceptional_cases" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </resultGeneration>
             </testStep>
-            <testStep testStepId="4" name="Uninstall_Package" method="Uninstall_Package" pluginName="PackageManager" delay="3">
-                <conditionalExecution enable="true" Id="3" useMethodTag="packagemanager_check_app_status"/>
+            <testStep testStepId="4" name="Uninstall_Package" method="Uninstall_Package" pluginName="AppPackageManager" delay="3">
+                <conditionalExecution enable="true" Id="3" useMethodTag="app_packagemanager_check_app_status"/>
                 <params>
                     <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </params>
-                <resultGeneration useMethodTag="packagemanager_null_result_validation" arguments="empty_result_validation"/>
+                <resultGeneration useMethodTag="app_packagemanager_null_result_validation" arguments="empty_result_validation"/>
             </testStep>
         </postrequisite>
     </pluginPostRequisite>

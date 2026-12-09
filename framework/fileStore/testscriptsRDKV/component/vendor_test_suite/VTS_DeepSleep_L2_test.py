@@ -116,11 +116,11 @@ if "SUCCESS" in result.upper():
     #Set Custom List of TestCases
     testCaseList = DeepSleep_L2_List
     #Set basepath of test
-    basePath = VTS_Binary_basePath + DeepSleep_basePath
+    basePath = DeepSleep_basePath
     #SkipTestCaseList
     SkipTestCaseList = DeepSleep_L2_SkipTestCaseList
     boxtype = obj.getDeviceBoxType();
-    if (boxtype == "RPI-Client"):
+    if ("RPI-Client" in boxtype):
         SkipTestCaseList = DeepSleep_L2_SkipTestCaseList_RPI
 
     #Configuring plugin name
@@ -137,7 +137,7 @@ if "SUCCESS" in result.upper():
             print("####################################################################################")
 
             binaryPath = "cd " + basePath + " ; ./" + binaryName 
-            executionSummary = runTest(binaryPath, module, plugin_name, testList, testCaseList, SkipTestCaseList)
+            executionSummary = runTest(binaryPath, module, plugin_name, testList, testCaseList, SkipTestCaseList, binaryConfig)
     
             executePostRequisites()
 

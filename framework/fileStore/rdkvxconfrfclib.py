@@ -32,6 +32,43 @@ from time import sleep
 import pexpect
 import tdklib
 
+RFC_STEP_DESCRIPTIONS = {
+    "rfc_formfeaturename": "Format RFC feature name",
+    "rfc_urlvalidate": "Validate RFC configuration URL",
+    "rfc_deletefeaturerule": "Delete RFC feature rule",
+    "rfc_check_setornot_configdata": "Validate RFC configuration data state",
+    "rfc_initializefeatures": "Initialize RFC feature",
+    "rfc_datamodelcheck": "Validate RFC data model",
+    "rfc_partnersdefaultschecker": "Validate RFC partner defaults",
+    "rfc_getDeviceConfig": "Read RFC device configuration",
+    "rfc_deletefeature": "Delete RFC feature",
+    "rfc_checkconfiguredata": "Validate RFC configured data",
+    "rfc_enable_maintenance_manager": "Enable RFC maintenance manager",
+    "rfc_disable_enable_maintenance_manager": "Configure RFC maintenance manager",
+    "rfc_datfilechecker": "Validate RFC data file",
+}
+
+
+def get_step_description(method, params):
+    description = RFC_STEP_DESCRIPTIONS.get(method, method)
+    context_keys = {
+        "rfc_formfeaturename": "feature_name",
+        "rfc_urlvalidate": "configKey",
+        "rfc_deletefeaturerule": "xconfdomainname",
+        "rfc_check_setornot_configdata": "rfcparameter",
+        "rfc_datamodelcheck": "rfcparameter",
+        "rfc_partnersdefaultschecker": "xconfdomainname",
+        "rfc_getDeviceConfig": "configKey",
+        "rfc_deletefeature": "xconfdomainname",
+        "rfc_checkconfiguredata": "feature_name",
+        "rfc_enable_maintenance_manager": "method",
+        "rfc_disable_enable_maintenance_manager": "method",
+    }
+    context_key = context_keys.get(method)
+    if context_key and params.get(context_key):
+        description = "%s: %s" % (description, params[context_key])
+    return description
+
 #---------------------------------------------------------------
 #INITIALIZE THE MODULE
 #---------------------------------------------------------------
@@ -263,7 +300,7 @@ def rfc_datamodelcheck(rfcparameter):
 #---------------------------------------------------------------
 # INITIALIZE FEATURE AND FEATURE RULE CREATION OR UPDATE
 #---------------------------------------------------------------
-def rfc_initializefeatures(feature_name,xconfdomainname,rfcparameter,expectedvalue):
+def rfc_initializefeatures(feature_name,xconfdomainname,rfcparameter,XCONF_AUTHORIZATION_TOKEN_KEY,expectedvalue):
     initializefeaturestatus="SUCCESS"
     global feature_id
     global feature_rule_id
@@ -273,7 +310,7 @@ def rfc_initializefeatures(feature_name,xconfdomainname,rfcparameter,expectedval
         if "FAILURE" not in config_status:
             credentials = deviceIP + ',' + user_name + ',' + password
             #check feature already present or not
-            command='curl -sX  GET '+"'"+xconfdomainname+'/xconfAdminService/xconfAdminService/feature/filtered?applicationType=stb&NAME='+feature_name+"'"+' -H "Content-Type: application/json" -H "Accept: application/json" | cut -d "," -f 1 | cut -d ":" -f 2'
+            command='curl -sX  GET '+"'"+xconfdomainname+'/xconfAdminService/feature/filtered?applicationType=stb&NAME='+feature_name+"'"+' -H "Content-Type: application/json" -H "Accept: application/json" -H "X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+'"'+' | cut -d "," -f 1 | cut -d ":" -f 2'
             print("Executing Command : %s" %command)
             #execute in DUT function
             result=rfc_executeInDUT (sshMethod, credentials, command)
@@ -284,7 +321,7 @@ def rfc_initializefeatures(feature_name,xconfdomainname,rfcparameter,expectedval
                 print("Feature is already present")
                 print(feature_name+" "+"feature retrieved successfully")
                 #check feature rule already present or not
-                command='curl -sX  GET '+"'"+xconfdomainname+'/xconfAdminService/xconfAdminService/featurerule/filtered?applicationType=stb&NAME='+feature_name+"'"+' -H "Content-Type: application/json" -H "Accept: application/json" | cut -d "," -f 1 | cut -d ":" -f 2'
+                command='curl -sX  GET '+"'"+xconfdomainname+'/xconfAdminService/featurerule/filtered?applicationType=stb&NAME='+feature_name+"'"+' -H "Content-Type: application/json" -H "Accept: application/json" -H "X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+'"'+' | cut -d "," -f 1 | cut -d ":" -f 2'
                 print("Executing Command : %s" %command)
                 #execute in DUT function
                 result=rfc_executeInDUT (sshMethod, credentials, command)
@@ -295,7 +332,7 @@ def rfc_initializefeatures(feature_name,xconfdomainname,rfcparameter,expectedval
                     print("Feature rule is already present")
                     print(feature_name+" "+"feature rule retrieved successfully")
                     #Update feature
-                    command='curl -sX POST '+xconfdomainname+'/xconfAdminService/xconfAdminService/feature/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -d \'[{"id":"'+feature_id+'","name":"'+feature_name+'","effectiveImmediate":true,"enable":true,"whitelisted":false,"configData":{"tr181.'+rfcparameter+'":"'+expectedvalue+'"},"whitelistProperty":{},"applicationType":"stb","featureInstance":"'+feature_name+'"}]\''
+                    command='curl -sX POST '+xconfdomainname+'/xconfAdminService/feature/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -H "X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+'"'+' -d \'[{"id":"'+feature_id+'","name":"'+feature_name+'","effectiveImmediate":true,"enable":true,"whitelisted":false,"configData":{"tr181.'+rfcparameter+'":"'+expectedvalue+'"},"whitelistProperty":{},"applicationType":"stb","featureInstance":"'+feature_name+'"}]\''
                     print("Executing Command : %s" %command)
                     #execute in DUT function
                     result=rfc_executeInDUT (sshMethod, credentials, command)
@@ -303,7 +340,7 @@ def rfc_initializefeatures(feature_name,xconfdomainname,rfcparameter,expectedval
                         print("\nSUCCESS : Feature updated successfully")
                         feature_rule_id=feature_rule_id.strip()
                         #Update feature rule
-                        command='curl -sX POST '+xconfdomainname+'/xconfAdminService/xconfAdminService/featurerule/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -d \'[{"id":"'+feature_rule_id+'","name":"'+feature_name+'","rule":{"negated":false,"compoundParts":[{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"estbIP"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceIP+'"}}}},"compoundParts":[]},{"negated":false,"relation":"OR","condition":{"freeArg":{"type":"STRING","name":"estbMacAddress"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}},"compoundParts":[]}]},"priority":4,"featureIds":["'+feature_id+'"],"applicationType":"stb"}]\''
+                        command='curl -sX POST '+xconfdomainname+'/xconfAdminService/featurerule/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -H "X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+'"'+' -d \'[{"id":"'+feature_rule_id+'","name":"'+feature_name+'","rule":{"negated":false,"compoundParts":[{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"estbIP"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceIP+'"}}}},"compoundParts":[]},{"negated":false,"relation":"OR","condition":{"freeArg":{"type":"STRING","name":"estbMacAddress"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}},"compoundParts":[]}]},"priority":4,"featureIds":["'+feature_id+'"],"applicationType":"stb"}]\''
                         print("Executing Command : %s" %command)
                         #execute in DUT function
                         result=rfc_executeInDUT (sshMethod, credentials, command)
@@ -322,7 +359,7 @@ def rfc_initializefeatures(feature_name,xconfdomainname,rfcparameter,expectedval
             else:
                 print(feature_name+" : "+"Creating the feature please wait....")
                 #Create feature
-                command='curl -sX POST '+xconfdomainname+'/xconfAdminService/xconfAdminService/feature?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -d \'{"name":"'+feature_name+'","effectiveImmediate":true,"enable":true,"whitelisted":false,"configData":{"tr181.'+rfcparameter+'":"'+expectedvalue+'"},"whitelistProperty":{},"applicationType":"stb","featureInstance":"'+feature_name+'"}\''
+                command='curl -sX POST '+xconfdomainname+'/xconfAdminService/feature?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -H "X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+'"'+' -d \'{"name":"'+feature_name+'","effectiveImmediate":true,"enable":true,"whitelisted":false,"configData":{"tr181.'+rfcparameter+'":"'+expectedvalue+'"},"whitelistProperty":{},"applicationType":"stb","featureInstance":"'+feature_name+'"}\''
                 print("Executing Command : %s" %command)
                 #execute in DUT function
                 result=rfc_executeInDUT (sshMethod, credentials, command)
@@ -334,7 +371,7 @@ def rfc_initializefeatures(feature_name,xconfdomainname,rfcparameter,expectedval
                     print(feature_name+" : feature created Successfully")
                     #Create feature rule
                     print(feature_name+" : "+"Creating the feature rule please wait....")
-                    command='curl -sX POST '+xconfdomainname+'/xconfAdminService/xconfAdminService/featurerule?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -d \'{"name":"'+feature_name+'","rule":{"negated":false,"compoundParts":[{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"estbIP"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceIP+'"}}}},"compoundParts":[]},{"negated":false,"relation":"OR","condition":{"freeArg":{"type":"STRING","name":"estbMacAddress"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}},"compoundParts":[]}]},"priority":4,"featureIds":["'+feature_id+'"],"applicationType":"stb"}\''
+                    command='curl -sX POST '+xconfdomainname+'/xconfAdminService/featurerule?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -H "X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+'"'+' -d \'{"name":"'+feature_name+'","rule":{"negated":false,"compoundParts":[{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"estbIP"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceIP+'"}}}},"compoundParts":[]},{"negated":false,"relation":"OR","condition":{"freeArg":{"type":"STRING","name":"estbMacAddress"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}},"compoundParts":[]}]},"priority":4,"featureIds":["'+feature_id+'"],"applicationType":"stb"}\''
                     print("Executing Command : %s" %command)
                     #execute in DUT function
                     result=rfc_executeInDUT (sshMethod, credentials, command)
@@ -416,13 +453,13 @@ def rfc_check_setornot_configdata(rfcparameter,expectedvalue):
 #---------------------------------------------------------------
 # DELETE THE FEATURE
 #---------------------------------------------------------------
-def rfc_deletefeature(xconfdomainname):
+def rfc_deletefeature(xconfdomainname,XCONF_AUTHORIZATION_TOKEN_KEY):
     deletefeaturestatus="SUCCESS"
     config_status=rfc_obtainCredentials()
     if "FAILURE" not in config_status:
         credentials = deviceIP + ',' + user_name + ',' + password
         print("\nInitialized deleting the feature")
-        command="curl -i -sX DELETE "+xconfdomainname+"/xconfAdminService/xconfAdminService/feature/"+feature_id+"?applicationType=stb"
+        command='curl -i -sX DELETE -H "X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+'" '+xconfdomainname+'/xconfAdminService/feature/'+feature_id+'?applicationType=stb'
         print("Executing Command : %s" %command)
         #execute in DUT function
         result=rfc_executeInDUT (sshMethod, credentials, command)
@@ -444,13 +481,13 @@ def rfc_deletefeature(xconfdomainname):
 #---------------------------------------------------------------
 # DELETE THE FEATURE RULE
 #---------------------------------------------------------------
-def rfc_deletefeaturerule(xconfdomainname):
+def rfc_deletefeaturerule(xconfdomainname,XCONF_AUTHORIZATION_TOKEN_KEY):
     deletefeaturerulestatus="SUCCESS"
     config_status=rfc_obtainCredentials()
     if "FAILURE" not in config_status:
         credentials = deviceIP + ',' + user_name + ',' + password
         print("\nInitialized deleting the feature rule")
-        command="curl -i -sX DELETE "+xconfdomainname+"/xconfAdminService/xconfAdminService/featurerule/"+feature_rule_id+"?applicationType=stb"
+        command='curl -i -sX DELETE -H "X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+'" '+xconfdomainname+'/xconfAdminService/featurerule/'+feature_rule_id+'?applicationType=stb'
         print("Executing Command : %s" %command)
         #execute in DUT function
         result=rfc_executeInDUT (sshMethod, credentials, command)

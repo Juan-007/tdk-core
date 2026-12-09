@@ -112,11 +112,11 @@ if "SUCCESS" in result.upper():
     #Set binary name
     binaryName = PowerManager_binaryName
     #Set binary config
-    binaryConfig = PowerManager_binaryConfig
+    binaryConfig = PowerManager_SOURCE_binaryConfig if "SOURCE" in DEVICE_TYPE.upper() else PowerManager_SINK_binaryConfig
     #Set Custom List of TestCases
     testCaseList = PowerManager_L2_List
     #Set basepath of test
-    basePath = VTS_Binary_basePath + PowerManager_basePath
+    basePath =  PowerManager_basePath
 
     #Configuring plugin name
     words = module.split()
@@ -132,7 +132,7 @@ if "SUCCESS" in result.upper():
             print("####################################################################################")
 
             binaryPath = "cd " + basePath + " ; ./" + binaryName 
-            executionSummary = runTest(binaryPath, module, plugin_name, testList, testCaseList,PowerManager_L2_SkipTestCaseList)
+            executionSummary = runTest(binaryPath, module, plugin_name, testList, testCaseList,PowerManager_L2_SkipTestCaseList, binaryConfig)
     
             executePostRequisites()
 

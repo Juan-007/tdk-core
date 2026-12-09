@@ -20,6 +20,8 @@
 import json
 import sys
 import re,time,ast
+import subprocess
+import rdkv_performancelib
 from SSHUtility import *
 from rdkv_performancelib import *
 from rdkv_medialib import *
@@ -29,8 +31,10 @@ from StabilityTestUtility import *
 
 # Device specific config file
 deviceConfigFile = ""
+
 # Global variable to store all the operations
 all_operations = ""
+
 # Global variable to store all the url arguments
 all_arguments  = {}
 
@@ -39,29 +43,35 @@ logging_method = None
 
 # Global variable to store websocket conn feature
 webkit_socket_conn = True
+
 # Global variable to store default webinspect port
 webkit_socket_port = webinspect_port
-
 expectedResult = "SUCCESS"
+
 # Global variable to store client with high z-order
 next_z_order_client = None
 
 # Global variables to store default AV port
 video_port = None
 audio_port = None
+
 # Global variables to store resolution info
 current_resolution = None
 resolution_revert = False
+
 # Global variables to store sound modes
 current_mode = None
 mode_revert = False
 auto_mode = 0
+
 # Global variable to store proc validation mode
 proc_check_mode = None
-# Global variable to store process to be excluded
-excluded_process_list = PerformanceTestVariables.excluded_process_list
+
 # Global variable to store events
 evt_lst = []
+
+
+#************************************************************************************************************#
 
 # Function to set the operation and interval
 def setOperation(operation,intervalOrCount):
@@ -107,7 +117,6 @@ def getURLArguments():
         url_arguments += args + "=" + str(all_arguments[args])
     return url_arguments
 
-
 # Function to form the complete test app url
 def getTestURL(appURL,URLarguments):
     if "player=" in appURL:
@@ -147,7 +156,7 @@ def setProcCheckMode(mode):
 def setLoggingMethod(obj):
     global logging_method
     config_file,result = get_configfile_name(obj)
-    result,logging_method = getDeviceConfigKeyValue(config_file,"LOGGING_METHOD")
+    result, logging_method = rdkv_performancelib.getDeviceConfigKeyValue(config_file,"LOGGING_METHOD")
 
 def updateOptions(val):
     if all_arguments.get("options") != None:
@@ -159,15 +168,14 @@ def updateOptions(val):
 def updateLibOptions(val):
     if val == "dash":
         lib_key = "useDashlib"
-        result,uselib = getDeviceConfigKeyValue(deviceConfigFile,"LOAD_USING_DASHLIB")
+        result,uselib = rdkv_performancelib.getDeviceConfigKeyValue(deviceConfigFile,"LOAD_USING_DASHLIB")
         updateOptions(lib_key+"("+uselib+")")
     elif val == "hls":
         lib_key = "useHlslib"
         uselib = "yes"
         # By default yes, if required it can be made configurable
-        #result,uselib = getDeviceConfigKeyValue(deviceConfigFile,"LOAD_USING_HLSLIB")
+        #result,uselib = rdkv_performancelib.getDeviceConfigKeyValue(deviceConfigFile,"LOAD_USING_HLSLIB")
         updateOptions(lib_key+"("+uselib+")")
-
 
 # Function to parser the web inspect json message and display the
 # console log
@@ -184,7 +192,6 @@ def dispConsoleMessage(log):
 def dispConsoleLog(log):
     console_methods = ["Console.messagesCleared","Console.messageRepeatCountUpdated"]
     try:
-
         #if "Console.messageAdded" in log:
         #    dispConsoleMessage(log)
         if "%" not in log:
@@ -221,7 +228,7 @@ def getTimeInMilliSeconds(time_str):
 
 # Function read the key value from device config file
 def readDeviceConfigKeyValue(conf_file,key):
-    result,value = getDeviceConfigKeyValue(conf_file,key)
+    result,value = rdkv_performancelib.getDeviceConfigKeyValue(conf_file,key)
     return result,value
 
 # Function to enable/disable websocket conn
@@ -229,12 +236,12 @@ def socketConnectionEnableDisable(flag):
     global webkit_socket_conn
     webkit_socket_conn = flag
 
-# Function to update webnspect port
+# Function to update webinspect port
 def setWebKitSocketPort(port):
     global webkit_socket_port
     webkit_socket_port = port
 
-# Function to create websocket connection to webki webinspect page
+# Function to create websocket connection to webinspect page
 def createWebKitSocket(obj):
     print("\nInitiate Connection to Webinspect page (port:%s)..." %(webkit_socket_port))
     socket = createEventListener(obj.IP,webkit_socket_port,[],"/devtools/page/1",False)
@@ -242,25 +249,23 @@ def createWebKitSocket(obj):
     status = socket.getConnectionStatus()
     return status,socket
 
-
 # Function to set Pre/Post requisites for executing media tests
-
 def checkPluginStatus(obj,plugin):
-    print("\nChecking %s Plugin Status..." %(plugin))
     tdkTestObj = obj.createTestStep('rdkservice_getPluginStatus');
     tdkTestObj.addParameter("plugin",plugin);
     tdkTestObj.executeTestCase("SUCCESS");
+    print("\nChecking %s Plugin Status..." %(plugin))
     result = tdkTestObj.getResult();
     status = tdkTestObj.getResultDetails();
     print("%s Plugin Status: %s" %(plugin,status))
     return result,status
 
 def setPluginState(obj,plugin,state):
-    print("\nActivating %s Plugin" %(plugin))
     tdkTestObj = obj.createTestStep('rdkservice_setPluginStatus');
     tdkTestObj.addParameter("plugin",plugin);
     tdkTestObj.addParameter("status",state);
     tdkTestObj.executeTestCase("SUCESS");
+    print("\nActivating %s Plugin" %(plugin))
     result = tdkTestObj.getResult();
     if "SUCCESS" in result:
         print("%s plugin %sed" %(plugin,state))
@@ -271,122 +276,58 @@ def setPluginState(obj,plugin,state):
         tdkTestObj.setResultStatus("FAILURE");
         return "FAILURE"
 
-def launchPlugin(obj,plugin,url):
-    print("\nLaunching %s using RDKShell..." %(plugin))
-    url = url.replace('\"',"")
-    try:
-        result,base_path_from_config = getDeviceConfigKeyValue(deviceConfigFile,"TEST_STREAMS_BASE_PATH")
-    except:
-        base_path_from_config = ""
-    if base_path_from_config :
-        url = url.replace(test_streams_base_path,base_path_from_config);
-    tdkTestObj = obj.createTestStep('rdkservice_setValue')
-    params = '{"callsign":"'+plugin+'", "type":"'+plugin+'", "uri":"'+url+'"}'
-    tdkTestObj.addParameter("method","org.rdk.RDKShell.1.launch")
-    tdkTestObj.addParameter("value",params)
-    tdkTestObj.executeTestCase(expectedResult);
-    result = tdkTestObj.getResult();
-    info = tdkTestObj.getResultDetails();
-    if "SUCCESS" in result:
-        print("Resumed %s plugin " %(plugin))
+def launchApp(obj,app_id):
+    global event_listener
+    max_retries = 2
+    tdkTestObj = obj.createTestStep('rdkservice_launch_app')
+    tdkTestObj.addParameter("app_name", app_id)
+    tdkTestObj.executeTestCase(expectedResult)
+    print(f"\nLaunching the app: {app_id}")
+    status = tdkTestObj.getResult()
+    if status == "SUCCESS":
         tdkTestObj.setResultStatus("SUCCESS")
-        time.sleep(3)
-        tdkTestObj = obj.createTestStep('rdkservice_getValue');
-        tdkTestObj.addParameter("method",plugin+".1.url");
-        tdkTestObj.executeTestCase(expectedResult);
-        result = tdkTestObj.getResult()
-        new_url = tdkTestObj.getResultDetails();
-        print("%s Plugin current url: %s" %(plugin,new_url))
-        if "SUCCESS" in result and (new_url in url or url in new_url):
-            tdkTestObj.setResultStatus("SUCCESS")
-            return "SUCCESS"
-        else:
-            tdkTestObj.setResultStatus("FAILURE")
-            return "FAILURE"
-    else:
-        print("Unable to Resume %s plugin " %(plugin))
+        print(f"\nChecking if {app_id} is launched successfully")
+        for attempt in range(max_retries):
+            if app_id in rdkservice_get_loaded_apps():
+                print(f"\nSuccessfully launched the app: {app_id}")
+                print("\nRegister for app terminate events")
+                thunder_port = rdkv_performancelib.devicePort
+                event_listener = createEventListener(obj.IP, thunder_port, ['{"jsonrpc": "2.0","id": 9,"method": "org.rdk.AppManager.1.register","params": {"event": "onAppLifecycleStateChanged", "id": "client.events.1" }}'], "/jsonrpc", False)
+                tdkTestObj.setResultStatus("SUCCESS")
+                return "SUCCESS"
+            if attempt < max_retries - 1:
+                time.sleep(3)
         tdkTestObj.setResultStatus("FAILURE")
-        return result
-
-def checkRDKShellClients(obj,plugin):
-    print("\nChecking RDKShell Clients...")
-    tdkTestObj = obj.createTestStep('rdkservice_getValue');
-    tdkTestObj.addParameter("method","org.rdk.RDKShell.1.getClients");
-    tdkTestObj.executeTestCase("SUCCESS");
-    result  = tdkTestObj.getResult();
-    details = tdkTestObj.getResultDetails();
-    check_client = ""
-    if "SUCCESS" in result:
-        clients_list = ast.literal_eval(details)["clients"]
-        print("RDKShell Clients: %s" %(clients_list))
-        for client in clients_list:
-            if client.lower() == plugin.lower():
-                check_client = client
-                break;
-        if check_client != "":
-            tdkTestObj.setResultStatus("SUCCESS")
-        else:
-            tdkTestObj.setResultStatus("FAILURE")
+        print(f"\nThe app {app_id} is not listed in LoadedApps, hence failed to launch the app\n")
+        return "FAILURE"
     else:
-        print("Unable to get RDKShell Clients")
         tdkTestObj.setResultStatus("FAILURE")
+        print(f"\nFailed to launch the app: {app_id}\n")
+        return "FAILURE"
 
-    return result,check_client
-
-def checkClientZOrder(obj,client):
-    print("\nChecking Clients Z-Order...")
-    tdkTestObj = obj.createTestStep('rdkservice_getValue');
-    tdkTestObj.addParameter("method","org.rdk.RDKShell.1.getZOrder");
-    tdkTestObj.executeTestCase("SUCCESS");
-    result  = tdkTestObj.getResult();
-    details = tdkTestObj.getResultDetails();
-    client_z_order_status = None
-    global next_z_order_client
-    next_z_order_client   = None
-    if "SUCCESS" in result:
-        clients_list = ast.literal_eval(details)["clients"]
-        # remove unwanted process from z-order list
-        clients_list = exclude_from_zorder(clients_list)
-        print("Clients Z-Order: %s" %(clients_list))
-        if len(clients_list) > 0:
-            tdkTestObj.setResultStatus("SUCCESS")
-            if clients_list[0] == client:
-                client_z_order_status = True
-                if len(clients_list) > 1:
-                    next_z_order_client = clients_list[1]
-            else:
-                client_z_order_status = False
-        else:
-            print("Clients Z-Order list is empty")
-            tdkTestObj.setResultStatus("FAILURE")
+# Function to get the instanceId of a loaded app irrespective of its lifecycleState
+def getAppInstanceId(obj,app_id):
+    tdkTestObj = obj.createTestStep('rdkservice_getValue')
+    tdkTestObj.addParameter("method","org.rdk.AppManager.getLoadedApps")
+    tdkTestObj.executeTestCase("SUCCESS")
+    result = tdkTestObj.getResult()
+    details = tdkTestObj.getResultDetails()
+    instance_id = None
+    if result == "SUCCESS":
+        try:
+            apps = ast.literal_eval(details)
+        except (ValueError, SyntaxError):
+            apps = []
+        for app in apps:
+            if isinstance(app,dict) and app.get("appId") == app_id:
+                instance_id = app.get("appInstanceId")
+                break
+    tdkTestObj.setResultStatus("SUCCESS" if instance_id else "FAILURE")
+    if instance_id is not None:
+        print("\nSuccessfully obtained the app instance id: " + instance_id)
     else:
-        print("Unable to get Clients Z-Order")
-        tdkTestObj.setResultStatus("FAILURE")
-
-    return result,client_z_order_status
-
-#remove unwanted processes from z-order list
-def exclude_from_zorder(zorder):
-    new_zorder = [ element for element in zorder if element not in excluded_process_list ]
-    return new_zorder
-
-def checkWebkitReadyState(obj,result,webkit_client,webkit_z_order_status):
-    if "SUCCESS" in result and not webkit_z_order_status:
-        move_status = moveToFrontClient(obj,webkit_client)
-        if "SUCCESS" in move_status:
-            result,webkit_z_order_status = checkClientZOrder(obj,webkit_client)
-            if "SUCCESS" in result and webkit_z_order_status:
-                webkit_ready = True
-            else:
-                webkit_ready = False
-        else:
-            webkit_ready = False
-    elif "SUCCESS" in result and webkit_z_order_status:
-        webkit_ready = True
-    else:
-        webkit_ready = False
-
-    return webkit_ready
+        print("\nFailed to get the app instance id. Please check whether the app is present in loaded apps list")
+    return instance_id
 
 def checkProcEntry(obj,validation_dict):
     tdkTestObj = obj.createTestStep('rdkv_media_checkProcEntry')
@@ -395,7 +336,7 @@ def checkProcEntry(obj,validation_dict):
     tdkTestObj.addParameter("validation_script",validation_dict["validation_script"])
     global proc_check_mode
     if proc_check_mode == None:
-        result,mode = getDeviceConfigKeyValue(deviceConfigFile,"PROC_CHECK_MODE")
+        result,mode = rdkv_performancelib.getDeviceConfigKeyValue(deviceConfigFile,"PROC_CHECK_MODE")
         if mode.strip() != "":
             tdkTestObj.addParameter("mode",mode)
         else:
@@ -409,49 +350,6 @@ def checkProcEntry(obj,validation_dict):
     tdkTestObj.setResultStatus(result);
     return info
 
-def moveToFrontClient(obj,client):
-    print("\nMoving %s to front..." %(client))
-    tdkTestObj = obj.createTestStep('rdkservice_setValue')
-    params = '{"client":"'+client+'"}'
-    tdkTestObj.addParameter("method","org.rdk.RDKShell.1.moveToFront")
-    tdkTestObj.addParameter("value",params)
-    tdkTestObj.executeTestCase(expectedResult);
-    result = tdkTestObj.getResult();
-    info = tdkTestObj.getResultDetails();
-    time.sleep(3)
-    if "SUCCESS" in result:
-        print("%s plugin moved to front" %(client))
-        tdkTestObj.setResultStatus("SUCCESS");
-        return "SUCCESS"
-    else:
-        print("Unable to move %s plugin to front" %(client))
-        tdkTestObj.setResultStatus("FAILURE");
-        return "FAILURE"
-
-# Function to send key code inputs to the RDKShell client
-# Values must follow the pattern KeyName:KeyCode seperated by comma. Eg [ArrowLeft:37,ArrowDown:40]
-def sendKeysToClient(obj,client,key_sequence):
-    status = "SUCCESS"
-    for key_info in key_sequence.split(","):
-        key_name = key_info.split(":")[0]
-        key_code = key_info.split(":")[1]
-        time.sleep(10)
-        tdkTestObj = obj.createTestStep('rdkservice_setValue')
-        params = '{"keys":[{"keyCode":'+key_code+',"modifiers": ["'+key_name+'"],"delay": 1.0,"callsign": "'+client+'"}]}'
-        tdkTestObj.addParameter("method","org.rdk.RDKShell.1.generateKey")
-        tdkTestObj.addParameter("value",params)
-        tdkTestObj.executeTestCase(expectedResult);
-        result = tdkTestObj.getResult();
-        if "SUCCESS" in result:
-            print("Key: %s KeyCode: %s sent successfully" %(key_name,key_code))
-            tdkTestObj.setResultStatus("SUCCESS");
-        else:
-            print("Key: %s KeyCode: %s sending failed" %(key_name,key_code))
-            tdkTestObj.setResultStatus("FAILURE");
-            status = "FAILURE"
-    return status
-
-
 def checkDRMSupported(obj,drm):
     result,ocdm_status = checkPluginStatus(obj,"OCDM");
     if str(ocdm_status) != "None":
@@ -460,10 +358,10 @@ def checkDRMSupported(obj,drm):
             time.sleep(3)
             result,ocdm_status = checkPluginStatus(obj,"OCDM");
         if "SUCCESS" in result and "activated" in ocdm_status:
-            print("\nChecking Supported DRMs...")
             tdkTestObj = obj.createTestStep('rdkservice_getValue');
             tdkTestObj.addParameter("method","OCDM.1.drms");
             tdkTestObj.executeTestCase("SUCCESS");
+            print("\nChecking Supported DRMs...")
             result  = tdkTestObj.getResult();
             details = tdkTestObj.getResultDetails();
             details = ast.literal_eval(details)
@@ -489,13 +387,12 @@ def checkDRMSupported(obj,drm):
         print("OCDM plugin not available. DRM not supported")
         return "NA"
 
-
 def getConnectedVideoDisplay(obj):
     global video_port
-    print("\nChecking Connected video displays...")
     tdkTestObj = obj.createTestStep('rdkservice_getValue');
     tdkTestObj.addParameter("method","org.rdk.DisplaySettings.1.getConnectedVideoDisplays");
     tdkTestObj.executeTestCase("SUCCESS");
+    print("\nChecking Connected video displays...")
     result  = tdkTestObj.getResult();
     details = tdkTestObj.getResultDetails();
     if "SUCCESS" in result:
@@ -520,10 +417,10 @@ def getConnectedVideoDisplay(obj):
 
 def getConnectedAudioPorts(obj):
     global audio_port
-    print("\nChecking Connected audio ports...")
     tdkTestObj = obj.createTestStep('rdkservice_getValue');
     tdkTestObj.addParameter("method","org.rdk.DisplaySettings.1.getConnectedAudioPorts");
     tdkTestObj.executeTestCase("SUCCESS");
+    print("\nChecking Connected audio ports...")
     result  = tdkTestObj.getResult();
     details = tdkTestObj.getResultDetails();
     if "SUCCESS" in result:
@@ -551,12 +448,12 @@ def getConnectedAudioPorts(obj):
 
 def checkSupportedAudioModes(obj,mode):
     global auto_mode
-    print("\nChecking Supported Audio modes...")
     tdkTestObj = obj.createTestStep('rdkservice_setValue');
     params = '{"audioPort":"'+audio_port+'"}'
     tdkTestObj.addParameter("method","org.rdk.DisplaySettings.1.getSupportedAudioModes");
     tdkTestObj.addParameter("value",params)
     tdkTestObj.executeTestCase("SUCCESS");
+    print("\nChecking Supported Audio modes...")
     result  = tdkTestObj.getResult();
     details = tdkTestObj.getResultDetails();
     check_status = ""
@@ -589,14 +486,13 @@ def checkSupportedAudioModes(obj,mode):
     tdkTestObj.setResultStatus(check_status)
     return mode,check_status
 
-
 def checkSupportedAudioCapabilities(obj,mode):
-    print("\nChecking Supported Audio capabilities...")
     tdkTestObj = obj.createTestStep('rdkservice_setValue');
     params = '{"audioPort":"'+audio_port+'"}'
     tdkTestObj.addParameter("method","org.rdk.DisplaySettings.1.getSettopAudioCapabilities");
     tdkTestObj.addParameter("value",params)
     tdkTestObj.executeTestCase("SUCCESS");
+    print("\nChecking Supported Audio capabilities...")
     result  = tdkTestObj.getResult();
     details = tdkTestObj.getResultDetails();
     check_status = ""
@@ -620,14 +516,13 @@ def checkSupportedAudioCapabilities(obj,mode):
     tdkTestObj.setResultStatus(check_status)
     return check_status
 
-
 def checkSupportedResolution(obj,res):
-    print("\nChecking Supported Resolutions...")
     tdkTestObj = obj.createTestStep('rdkservice_setValue');
     params = '{"videoDisplay":"'+video_port+'"}'
     tdkTestObj.addParameter("method","org.rdk.DisplaySettings.1.getSupportedResolutions");
     tdkTestObj.addParameter("value",params)
     tdkTestObj.executeTestCase("SUCCESS");
+    print("\nChecking Supported Resolutions...")
     result  = tdkTestObj.getResult();
     details = tdkTestObj.getResultDetails();
     check_status = ""
@@ -656,12 +551,12 @@ def checkSupportedResolution(obj,res):
     return res,check_status
 
 def getCurrentSoundMode(obj):
-    print("\nGet Current Sound Mode...")
     tdkTestObj = obj.createTestStep('rdkservice_setValue');
     params = '{"audioPort":"'+audio_port+'"}'
     tdkTestObj.addParameter("method","org.rdk.DisplaySettings.1.getSoundMode");
     tdkTestObj.addParameter("value",params)
     tdkTestObj.executeTestCase("SUCCESS");
+    print("\nGet Current Sound Mode...")
     result  = tdkTestObj.getResult();
     details = tdkTestObj.getResultDetails();
     if "SUCCESS" in result:
@@ -675,12 +570,12 @@ def getCurrentSoundMode(obj):
         return "FAILURE",None
 
 def getCurrentResolution(obj):
-    print("\nGet Current Resolution...")
     tdkTestObj = obj.createTestStep('rdkservice_setValue');
     params = '{"videoDisplay":"'+video_port+'"}'
     tdkTestObj.addParameter("method","org.rdk.DisplaySettings.1.getCurrentResolution");
     tdkTestObj.addParameter("value",params)
     tdkTestObj.executeTestCase("SUCCESS");
+    print("\nGet Current Resolution...")
     result  = tdkTestObj.getResult();
     details = tdkTestObj.getResultDetails();
     if "SUCCESS" in result:
@@ -709,7 +604,6 @@ def setCurrentSoundMode(obj,mode):
         set_status = "SUCCESS"
         print("Required sound mode is set already")
     else:
-        print("\nSetting %s sound mode...." %(mode))
         tdkTestObj = obj.createTestStep('rdkservice_setValue');
         if auto_mode == 1:
             params = '{"audioPort":"'+audio_port+'","soundMode":"AUTO", "persist":false}'
@@ -719,6 +613,7 @@ def setCurrentSoundMode(obj,mode):
         tdkTestObj.addParameter("method","org.rdk.DisplaySettings.1.setSoundMode");
         tdkTestObj.addParameter("value",params)
         tdkTestObj.executeTestCase("SUCCESS");
+        print("\nSetting %s sound mode...." %(mode))
         result  = tdkTestObj.getResult();
         details = tdkTestObj.getResultDetails();
         if "SUCCESS" in result:
@@ -760,12 +655,12 @@ def setCurrentResolution(obj,res):
         set_status = "SUCCESS"
         print("Required resolution is set already")
     else:
-        print("\nSetting %s Resolution...." %(res))
         tdkTestObj = obj.createTestStep('rdkservice_setValue');
         params = '{"videoDisplay":"'+video_port+'","resolution":"'+res+'", "persist":false}'
         tdkTestObj.addParameter("method","org.rdk.DisplaySettings.1.setCurrentResolution");
         tdkTestObj.addParameter("value",params)
         tdkTestObj.executeTestCase("SUCCESS");
+        print("\nSetting %s Resolution...." %(res))
         result  = tdkTestObj.getResult();
         details = tdkTestObj.getResultDetails();
         if "SUCCESS" in result:
@@ -784,16 +679,15 @@ def setCurrentResolution(obj,res):
             set_status = "FAILURE"
             tdkTestObj.setResultStatus("FAILURE")
             print("Unable to set the resolution")
-
     return set_status
 
 def setAudioAtmosOutputMode(obj,enable):
-    print("\nSetting Audio Atmos o/p mode %s" %(enable))
     tdkTestObj = obj.createTestStep('rdkservice_setValue');
     params = '{"enable":"'+str(enable)+'"}'
     tdkTestObj.addParameter("method","org.rdk.DisplaySettings.1.setAudioAtmosOutputMode");
     tdkTestObj.addParameter("value",params);
     tdkTestObj.executeTestCase("SUCESS");
+    print("\nSetting Audio Atmos o/p mode %s" %(enable))
     result = tdkTestObj.getResult();
     if "SUCCESS" in result:
         print("Audio Atmos o/p mode enable %s" %(enable))
@@ -803,7 +697,6 @@ def setAudioAtmosOutputMode(obj,enable):
         print("Unable to set audio atmos o/p enable as %s" %(enable))
         tdkTestObj.setResultStatus("FAILURE");
         return "FAILURE"
-
 
 # Function to set the resolution pre-requisites
 def setResolutionPreRequisites(obj,res):
@@ -876,7 +769,6 @@ def setSoundModePostRequisites(obj):
     else:
         return True
 
-
 # Function to set the atmos o/p mode pre-requisites
 def setAudioAtmosOutputModePreRequisites(obj,mode):
     result,ds_status = checkPluginStatus(obj,"org.rdk.DisplaySettings");
@@ -902,9 +794,8 @@ def setAudioAtmosOutputModePreRequisites(obj,mode):
     else:
         return False
 
-
-# function to set the primary pre-requisites
-def setMediaTestPreRequisites(obj,webkit_browser_instance,get_proc_info=True):
+# Function to set the primary pre-requisites
+def setMediaTestPreRequisites(obj,app_id,app_download_url,get_proc_info=True):
     pre_requisite_status = "SUCCESS"
     webkit_console_socket = None
     setURLArgument("execID",str(obj.execID))
@@ -912,7 +803,7 @@ def setMediaTestPreRequisites(obj,webkit_browser_instance,get_proc_info=True):
     setURLArgument("resultId",str(obj.resultId))
     setLoggingMethod(obj)
     setURLArgument("logging",logging_method)
-    #print obj.logpath
+    # print(obj.logpath)
     if get_proc_info:
         tdkTestObj = obj.createTestStep('rdkv_media_getProcCheckInfo')
         tdkTestObj.addParameter("realpath",obj.realpath)
@@ -938,44 +829,52 @@ def setMediaTestPreRequisites(obj,webkit_browser_instance,get_proc_info=True):
         tdkTestObj.setResultStatus("FAILURE");
 
     if "SUCCESS" in config_status:
-        result,rdkshell_status = checkPluginStatus(obj,"org.rdk.RDKShell");
-        if "FAILURE" in result or rdkshell_status != "activated":
-            setPluginState(obj,"org.rdk.RDKShell","activate");
+        result,persistent_store_status = checkPluginStatus(obj,"org.rdk.PersistentStore");
+        if "FAILURE" in result or persistent_store_status != "activated":
+            setPluginState(obj,"org.rdk.PersistentStore","activate");
             time.sleep(3)
-            result,rdkshell_status = checkPluginStatus(obj,"org.rdk.RDKShell");
-
-        if "SUCCESS" in result and "activated" in rdkshell_status:
-            launch_status = launchPlugin(obj,webkit_browser_instance,"about:blank")
-            if "SUCCESS" in launch_status:
-                client_status,webkit_client = checkRDKShellClients(obj,webkit_browser_instance)
-                if "SUCCESS" in client_status and webkit_client != "":
-                    result,webkit_z_order_status = checkClientZOrder(obj,webkit_client)
-                    webkit_ready_state = checkWebkitReadyState(obj,result,webkit_client,webkit_z_order_status)
-                    if webkit_ready_state:
-                        if webkit_socket_conn and logging_method == "WEB_INSPECT":
-                            websocket_conn_status,webkit_console_socket = createWebKitSocket(obj)
-                            if not websocket_conn_status:
-                                print("Connection to web-inspect page failed. cannot proceed test")
-                                pre_requisite_status = "FAILURE"
-                            else:
-                                pre_requisite_status = "SUCCESS"
-                        elif webkit_socket_conn and logging_method == "REST_API":
-                            setURLArgument("tmUrl",str(obj.url)+"/")
-                            print("App logs are monitored and collected using REST API")
+            result,persistent_store_status = checkPluginStatus(obj,"org.rdk.PersistentStore");
+		
+        if "SUCCESS" in result and "activated" in persistent_store_status:
+            status, package_ids = rdkv_getInstalledPackages()
+            if "SUCCESS" in status and app_id in package_ids:
+                print(f"\nThe app {app_id} is already installed\n")
+                pre_requisite_status = "SUCCESS"
+            else:
+                print(f"\nThe app {app_id} is not installed, proceeding with app download & installation\n")
+                result = rdkservice_download_app_bundle(app_download_url)
+                if result != "EXCEPTION OCCURRED":
+                    print("\nThe package is downloaded successfully\n")
+                    # Adding 5 seconds sleep to avoid file access issues while installing the app immediately after download
+                    time.sleep(5)
+                    config_file, status = get_configfile_name(obj)
+                    status, file_locator = rdkv_performancelib.getDeviceConfigKeyValue(config_file,"PACKAGEMANAGER_FILE_LOCATOR")
+                    if status:
+                        final_file_locator = file_locator + str(result)
+                        result = rdkservice_install_app(final_file_locator,app_id)
+                        if result != "EXCEPTION OCCURRED":
+                            print(f"\nThe app {app_id} is installed successfully\n")
                             pre_requisite_status = "SUCCESS"
+                        else:
+                            print(f"\nFailed to install the app: {app_id}\n")
+                            pre_requisite_status = "FAILURE"
                     else:
+                        print("\nFailed to get the file locator path from config\n")
                         pre_requisite_status = "FAILURE"
                 else:
+                    print(f"\nFailed to download the package\n")
                     pre_requisite_status = "FAILURE"
-            else:
-                pre_requisite_status = "FAILURE"
         else:
             pre_requisite_status = "FAILURE"
     else:
         pre_requisite_status = "FAILURE"
 
-    return pre_requisite_status,webkit_console_socket,validation_dict
+    if pre_requisite_status == "SUCCESS":
+        if logging_method == "REST_API":
+            setURLArgument("tmUrl",str(obj.url)+"/")
+            print("App logs are monitored and collected using REST API\n")
 
+    return pre_requisite_status,webkit_console_socket,validation_dict
 
 def monitorVideoTest(obj,webkit_console_socket,validation_dict,check_pattern,timeout=60):
     video_test_result = ""
@@ -984,9 +883,7 @@ def monitorVideoTest(obj,webkit_console_socket,validation_dict,check_pattern,tim
         video_test_result,proc_check_list = monitorVideoTestUsingWebInspect(obj,webkit_console_socket,validation_dict,check_pattern,timeout)
     elif logging_method == "REST_API":
         video_test_result,proc_check_list = monitorVideoTestUsingRestAPI(obj,validation_dict,check_pattern,timeout)
-
     return video_test_result,proc_check_list
-
 
 def monitorVideoTestUsingRestAPI(obj,validation_dict,check_pattern,timeout):
     wait_time = timeout/60
@@ -1075,7 +972,6 @@ def monitorVideoTestUsingRestAPI(obj,validation_dict,check_pattern,timeout):
 
     return video_test_result,proc_check_list
 
-
 # Function to monitor video test app progress and get the result
 def monitorVideoTestUsingWebInspect(obj,webkit_console_socket,validation_dict,check_pattern,timeout=60):
     wait_time = timeout/60
@@ -1130,8 +1026,6 @@ def monitorVideoTestUsingWebInspect(obj,webkit_console_socket,validation_dict,ch
 
     return video_test_result,proc_check_list
 
-
-
 # Function to monitor animation test app progress and get the result
 def monitorAnimationTest(obj,webkit_console_socket,check_pattern,timeout=60):
     animation_test_result = ""
@@ -1141,7 +1035,6 @@ def monitorAnimationTest(obj,webkit_console_socket,check_pattern,timeout=60):
     elif logging_method == "REST_API":
         animation_test_result,diagnosis_info = monitorAnimationTestUsingRestAPI(obj,check_pattern,timeout)
     return animation_test_result,diagnosis_info
-
 
 def monitorAnimationTestUsingRestAPI(obj,check_pattern,timeout):
     wait_time = timeout/60
@@ -1211,8 +1104,6 @@ def monitorAnimationTestUsingRestAPI(obj,check_pattern,timeout):
 
     return animation_test_result,diagnosis_info
 
-
-
 # Function to monitor animation test app progress and get the result
 def monitorAnimationTestUsingWebInspect(obj,webkit_console_socket,check_pattern,timeout=60):
     wait_time = timeout/60
@@ -1249,9 +1140,6 @@ def monitorAnimationTestUsingWebInspect(obj,webkit_console_socket,check_pattern,
         animation_test_result = "FAILURE"
 
     return animation_test_result,diagnosis_info
-
-
-
 
 # Function to monitor conformance test app progress and get the result
 def monitorConformanceTest(obj,webkit_console_socket,timeout=60):
@@ -1359,40 +1247,41 @@ def getTestURLs(players_list,appArguments):
         test_urls.append(test_url)
     return test_urls
 
-
 # Function to set the primary post-requisites
-def setMediaTestPostRequisites(obj,webkit_browser_instance,webkit_console_socket):
-    global next_z_order_client
-    post_requisite_status = "SUCCESS"
-    if logging_method == "WEB_INSPECT" or webkit_console_socket != None:
-        webkit_console_socket.disconnect();
-        time.sleep(3);
+def setMediaTestPostRequisites(app_id):
+    status = rdkv_terminate_app(app_id)
+    if "FAILURE" in status:
+        print("Failed to terminate the bolt app\n")
+        return "FAILURE"
 
-    launch_status = launchPlugin(obj,webkit_browser_instance,"about:blank")
-    destroy_status = destroyPlugin(obj,webkit_browser_instance)
-    # TODO webkit browser has to be killed, but when launched again it is not
-    # listed as clients after killing. This can be handled when the issues are fixed
-    if "SUCCESS" in launch_status and "SUCCESS" in destroy_status:
-        tdkTestObj = obj.createTestStep('rdkservice_getValue');
-        tdkTestObj.addParameter("method","org.rdk.RDKShell.1.getZOrder");
-        tdkTestObj.executeTestCase("SUCCESS");
-        result  = tdkTestObj.getResult();
-        details = tdkTestObj.getResultDetails();
-        clients_list = ast.literal_eval(details)["clients"]
-        # remove unwanted process from z-order list
-        clients_list = exclude_from_zorder(clients_list)
-        print("Clients Z-Order: %s" %(clients_list))
-        if len(clients_list) > 0:
-            if clients_list[0] == next_z_order_client:
-                move_status = "SUCCESS"
-            elif next_z_order_client != None:
-                move_status = moveToFrontClient(obj,next_z_order_client)
-                if "SUCCESS" not in move_status:
-                    post_requisite_status = "FAILURE"
+    if 'event_listener' in globals() and event_listener is not None:
+        print("\nWaiting for app unload event...")
+        max_wait = 20
+        waited = 0
+        event_received = False
+        while waited < max_wait:
+            events = event_listener.getEventsBuffer()
+            if not events:
+                time.sleep(0.1)
+                waited += 1
+                continue
+            event = events.pop(0)
+            if (app_id in str(event) and "onAppLifecycleStateChanged" in str(event) and "APP_STATE_UNLOADED" in str(event)):
+                print("\nSuccess: app unload event received")
+                print(f"\nReceived event details: {event}")
+                event_received = True
+                break
+        event_listener.disconnect()
     else:
-        post_requisite_status = "FAILURE"
+        print(f"\nEvent listener is not initialized; cannot validate app unload event for {app_id}\n")
+        return "FAILURE"
 
-    return post_requisite_status
+    if event_received:
+        print("\nSuccessfully terminated the bolt app & received app unload event\n")
+        return "SUCCESS"
+    else:
+        print("\nFailed to terminate the bolt app. App unload event not received within the given timeout\n")
+        return "FAILURE"
 
 # Function to validate the Latency time
 def validateLatency(obj):
@@ -1405,7 +1294,7 @@ def validateLatency(obj):
     load_time = play_start_time_millisec - loaded_time_millisec
     print("\n Time taken to load and play video: ",load_time)
     config_file,result = getDeviceConfigFile(obj.realpath)
-    result,load_threshold_value = getDeviceConfigKeyValue(config_file,"PLAYBACK_START_THRESHOLD_VALUE")
+    result,load_threshold_value = rdkv_performancelib.getDeviceConfigKeyValue(config_file,"PLAYBACK_START_THRESHOLD_VALUE")
     print("\n Threshold value for load time: ", load_threshold_value)
     if load_threshold_value != "":
         if 0 < int(load_time) < int(load_threshold_value):
@@ -1418,24 +1307,6 @@ def validateLatency(obj):
         print("\n Please Configure the PLAYBACK_START_THRESHOLD_VALUE in config file \n")
         test_result = "FAILURE"
     return test_result
-
-def destroyPlugin(obj,plugin):
-    print("\nDestroying %s using RDKShell..." %(plugin))
-    tdkTestObj = obj.createTestStep('rdkservice_setValue')
-    params = '{"callsign":"'+plugin+'"}'
-    tdkTestObj.addParameter("method","org.rdk.RDKShell.1.destroy")
-    tdkTestObj.addParameter("value",params)
-    tdkTestObj.executeTestCase(expectedResult);
-    result = tdkTestObj.getResult();
-    info = tdkTestObj.getResultDetails();
-    if "SUCCESS" in result:
-        print("Destroyed %s plugin " %(plugin))
-        tdkTestObj.setResultStatus("SUCCESS")
-        return "SUCCESS"
-    else:
-        print("Unable to Destroy %s plugin " %(plugin))
-        tdkTestObj.setResultStatus("FAILURE")
-        return "FAILURE"
 
 def stop_nginx():
     """Stops Nginx running in the Nginx container via SSH."""
@@ -1544,7 +1415,7 @@ def printDRMObservation(app_log_file, observe_duration=60):
         print("[DRM OBSERVE] Playback did NOT reach clear duration")
 
     print("[DRM OBSERVE] NOTE:")
-    print("  'Video Player Encrypted' indicates DRM presence")
-    print("  NOT actual encrypted segment playback")
+    print("'Video Player Encrypted' indicates DRM presence")
+    print("NOT actual encrypted segment playback")
     print("--------------------------------------------------")
 

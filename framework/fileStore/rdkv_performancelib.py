@@ -44,6 +44,7 @@ import urllib.request, urllib.parse, urllib.error
 from SecurityTokenUtility import *
 import web_socket_util
 import StabilityTestUtility
+import tdkStandAlonelib
 
 deviceIP=""
 devicePort=""
@@ -53,9 +54,79 @@ deviceMac=""
 realpath=""
 securityEnabled=False
 deviceToken=""
+logged_config_files = set()
 
 graphical_plugins_list = PerformanceTestVariables.graphical_plugins_list
-excluded_process_list = PerformanceTestVariables.excluded_process_list
+
+def log_device_config_file(config_file):
+    if config_file not in logged_config_files:
+        print("[INFO]: Using Device config file: %s" % config_file)
+        logged_config_files.add(config_file)
+
+PERFORMANCE_STEP_DESCRIPTIONS = {
+    "rdkservice_getPluginStatus": "Verify plugin status",
+    "rdkservice_setPluginStatus": "Set plugin status",
+    "rdkservice_getAllPluginStatus": "Read all plugin statuses",
+    "rdkservice_getValue": "Read device value",
+    "rdkservice_setValue": "Set device value",
+    "rdkservice_getValueWithParams": "Read device value with parameters",
+    "rdkservice_getReqValueFromResult": "Read required value from response",
+    "rdkv_getInstalledPackages": "Check installed application packages",
+    "rdkservice_download_app_bundle": "Download application bundle",
+    "rdkservice_install_app": "Install application package",
+    "rdkservice_uninstall_app": "Uninstall application package",
+    "rdkservice_launch_app": "Launch application",
+    "rdkservice_close_app": "Close application",
+    "rdkv_terminate_app": "Terminate application",
+    "rdkservice_executeLifeCycle": "Execute application lifecycle operation",
+    "setPS_value": "Set media player URL in PersistentStore",
+    "rdkservice_getBrowserScore_AnimationBenchmark": "Run animation browser benchmark",
+    "rdkservice_getBrowserScore_MotionMark": "Run MotionMark browser benchmark",
+    "rdkservice_getBrowserScore_Speedometer": "Run Speedometer browser benchmark",
+    "rdkservice_getBrowserScore_CSS3": "Run CSS3 browser benchmark",
+    "rdkservice_getBrowserScore_HTML5": "Run HTML5 browser benchmark",
+    "rdkservice_getBrowserScore_Kraken": "Run Kraken browser benchmark",
+    "rdkservice_getBrowserScore_Octane": "Run Octane browser benchmark",
+    "rdkservice_getBrowserScore_Smashcat": "Run SmashCat browser benchmark",
+    "rdkservice_getBrowserScore_SunSpider": "Run SunSpider browser benchmark",
+    "rdkservice_getBrowserURL": "Read browser target URL",
+    "rdkservice_getBluetoothMac": "Read Bluetooth MAC address",
+    "rdkservice_getCPULoad": "Read device CPU load",
+    "rdkservice_getMemoryUsage": "Read device memory usage",
+    "rdkservice_getMaxResponseTime": "Measure service response time",
+    "rdkservice_getRequiredLog": "Read required device log",
+    "rdkservice_getSSHParams": "Read device SSH parameters",
+    "rdkservice_validateCPULoad": "Validate device CPU load",
+    "rdkservice_validateMemoryUsage": "Validate device memory usage",
+    "rdkservice_validatePluginFunctionality": "Validate plugin functionality",
+    "rdkservice_validateProcEntry": "Validate device process entry",
+    "rdkservice_memcrApps_executeLifeCycle": "Execute memory-test app lifecycle",
+    "memcr_appMemorySize": "Measure application memory usage",
+    "memcr_getProcessID": "Read application process ID",
+    "rdkservice_validateResourceUsage": "Validate resource usage",
+    "rdkservice_rebootDevice": "Reboot device",
+}
+
+
+def get_step_description(method, params, calling_suite=None):
+    description = PERFORMANCE_STEP_DESCRIPTIONS.get(method, method)
+    if (method == "rdkservice_getPluginStatus" and params.get("plugin") == "org.rdk.PersistentStore"
+            and calling_suite == "rdkv_media"):
+        # PersistentStore check in media pre-requisites is immediately followed by setting the test URL in it
+        description = "Verify PersistentStore status and set URL in it"
+    elif method == "rdkservice_getPluginStatus" and params.get("plugin"):
+        description = "%s: %s" % (description, params["plugin"])
+    elif method == "rdkservice_setPluginStatus" and params.get("plugin"):
+        description = "%s: %s" % (description, params["plugin"])
+        if params.get("status"):
+            description = "%s (%s)" % (description, params["status"])
+    elif method in ("rdkservice_getValue", "rdkservice_setValue",
+                    "rdkservice_getValueWithParams") and params.get("method"):
+        description = "%s: %s" % (description, params["method"])
+    elif method == "rdkservice_getRequiredLog" and params.get("command"):
+        description = "%s: %s" % (description, params["command"])
+    return description
+
 #METHODS
 #---------------------------------------------------------------
 #INITIALIZE THE MODULE
@@ -80,6 +151,48 @@ def init_module(libobj,port,deviceInfo):
     except Exception as e:
         print("\nException Occurred while getting MAC \n")
         print(e)
+
+#-------------------------------------------------------------------
+#GET THE WEBINSPECT PORT FROM THE DEVICE LOG VIA SSH
+#-------------------------------------------------------------------
+def get_webinspect_port(app_name):
+    try:
+        # Get SSH parameters from configuration file
+        ssh_params = rdkservice_getSSHParams(libObj.realpath, deviceIP)
+        if ssh_params == "" or ssh_params == "{}":
+            raise Exception("Failed to get SSH parameters from configuration")
+        
+        ssh_param_dict = json.loads(ssh_params)
+        ssh_method = ssh_param_dict.get("ssh_method")
+        credentials = ssh_param_dict.get("credentials")
+        
+        if not ssh_method or not credentials:
+            raise Exception("SSH method or credentials not found in configuration")
+        
+        # Execute command on DUT to get inspector port from dacapp log
+        cmd = "grep DEFAULT_APP_STORAGE_PATH /etc/device.properties | cut -d'=' -f2"
+        log_path = rdkservice_getRequiredLog(ssh_param_dict["ssh_method"], ssh_param_dict["credentials"], cmd)
+        log_path = log_path.split("\n")[1].strip()
+        log_file = log_path +"/" + app_name + "/"+ app_name+".log"
+        cmd = "cat " + log_file + "  | grep 'inspector port set to'"
+        output = rdkservice_getRequiredLog(ssh_method, credentials, cmd)
+        
+        if output == "EXCEPTION" or output == "":
+            raise Exception("Failed to retrieve log output from DUT")
+        
+        # Parse the port number from output
+        for line in output.splitlines():
+            match = re.search(r'inspector port set to\s+(\d+)', line, re.IGNORECASE)
+            if match:
+                return match.group(1)
+        
+        # If no port found in output
+        raise Exception("Inspector port not found in dacapp log output")
+                
+    except Exception as e:
+        print("Unable to get webinspect port from dacapp log:", e)
+        raise
+
 
 #---------------------------------------------------------------
 #POST CURL REQUEST USING PYTHON REQUESTS
@@ -121,7 +234,13 @@ def execute_step(Data,IsPerformanceStressTest="NO"):
         if status == "INVALID TOKEN":
             print("\nAuthorization issue occurred. Update Token & Re-try...")
             global deviceToken
-            tokenFile = libObj.realpath + "/" + "fileStore/tdkvRDKServiceConfig/tokenConfig/" + deviceName + ".config"
+            tokenFile = os.path.join(
+                libObj.realpath,
+                "fileStore",
+                "tdkvRDKServiceConfig",
+                "tokenConfig",
+                deviceName + ".config"
+            )
             if not securityEnabled:
                 # Create the Device Token config file and update the token
                 token_status,deviceToken = read_token_config(deviceIP,tokenFile)
@@ -146,8 +265,8 @@ def execute_step(Data,IsPerformanceStressTest="NO"):
         web_socket_util.deviceToken = deviceToken
         if status == "SUCCESS":
             print("\n---------------------------------------------------------------------------------------------------")
-            print("Json command : ", data)
-            print("\n Response : ", json_response, "\n")
+            print("JSON REQUEST : ", data)
+            print("\nJSON RESPONSE : ", json_response, "\n")
             print("----------------------------------------------------------------------------------------------------\n")
             result = json_response.get("result")
             if result is None and "error" in json_response:
@@ -344,7 +463,34 @@ def rdkservice_getBrowserScore_CSS3():
     try:
         browser_score_dict = {}
         browser_subcategory_list = BrowserPerformanceVariables.css3_test_subcategory_list
-        webinspectURL = 'http://'+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/Main.html?ws='+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/socket/1/1/WebPage'
+
+        # Get webinspect port with error handling
+        try:
+            webinspect_port = get_webinspect_port("com.rdkcentral.css3")
+            print("\nWebinspect port retrieved: ", webinspect_port)
+        except Exception as e:
+            print("\nFailed to retrieve webinspect port:", e)
+            browser_score_dict["main_score"] = "Unable to get the browser score"
+            browser_score_dict = json.dumps(browser_score_dict)
+            return browser_score_dict
+        
+        webinspectURL = 'http://'+deviceIP+':'+webinspect_port+'/Main.html?ws='+deviceIP+':'+webinspect_port+'/socket/1/1/WebPage'
+        print("\nWebinspect URL:", webinspectURL)
+        
+        # Test basic connectivity before opening browser
+        try:
+            print("\nTesting connection to webinspect server...")
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(5)
+            result = sock.connect_ex((deviceIP, int(webinspect_port)))
+            sock.close()
+            if result == 0:
+                print("Connection to webinspect server successful")
+            else:
+                print("Connection to webinspect server failed (code: %d)" % result)
+        except Exception as e:
+            print("Connection test error:", e)
+
         driver = openChromeBrowser(webinspectURL);
         if driver != "EXCEPTION OCCURRED":
             time.sleep(10)
@@ -387,7 +533,33 @@ def rdkservice_getBrowserScore_Octane():
     try:
         browser_score_dict = {}
         browser_subcategory_list = BrowserPerformanceVariables.octane_test_subcategory_list
-        webinspectURL = 'http://'+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/Main.html?ws='+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/socket/1/1/WebPage'
+        # Get webinspect port with error handling
+        try:
+            webinspect_port = get_webinspect_port("com.rdkcentral.octane")
+            print("\nWebinspect port retrieved: ", webinspect_port)
+        except Exception as e:
+            print("\nFailed to retrieve webinspect port:", e)
+            browser_score_dict["main_score"] = "Unable to get the browser score"
+            browser_score_dict = json.dumps(browser_score_dict)
+            return browser_score_dict
+        
+        webinspectURL = 'http://'+deviceIP+':'+webinspect_port+'/Main.html?ws='+deviceIP+':'+webinspect_port+'/socket/1/1/WebPage'
+        print("\nWebinspect URL:", webinspectURL)
+        
+        # Test basic connectivity before opening browser
+        try:
+            print("\nTesting connection to webinspect server...")
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(5)
+            result = sock.connect_ex((deviceIP, int(webinspect_port)))
+            sock.close()
+            if result == 0:
+                print("Connection to webinspect server successful")
+            else:
+                print("Connection to webinspect server failed (code: %d)" % result)
+        except Exception as e:
+            print("Connection test error:", e)
+
         driver = openChromeBrowser(webinspectURL);
         if driver != "EXCEPTION OCCURRED":
             time.sleep(10)
@@ -430,7 +602,9 @@ def rdkservice_getBrowserScore_Octane():
 def getConfigFileName(basePath):
     deviceConfigFile=""
     status ="SUCCESS"
-    configPath = basePath + "/"   + "fileStore/tdkvRDKServiceConfig"
+    configPath = os.path.join(
+        os.path.normpath(basePath), "fileStore", "tdkvRDKServiceConfig"
+    )
     deviceNameConfigFile = configPath + "/" + deviceName + ".config"
     deviceTypeConfigFile = configPath + "/" + deviceType + ".config"
 
@@ -438,10 +612,10 @@ def getConfigFileName(basePath):
     # executing the test are present
     if os.path.exists(deviceNameConfigFile) == True:
         deviceConfigFile = deviceNameConfigFile
-        print("[INFO]: Using Device config file: %s" %(deviceNameConfigFile))
+        log_device_config_file(deviceNameConfigFile)
     elif os.path.exists(deviceTypeConfigFile) == True:
         deviceConfigFile = deviceTypeConfigFile
-        print("[INFO]: Using Device config file: %s" %(deviceTypeConfigFile))
+        log_device_config_file(deviceTypeConfigFile)
     else:
         status = "FAILURE"
         print("[ERROR]: No Device config file found : %s or %s" %(deviceNameConfigFile,deviceTypeConfigFile))
@@ -479,8 +653,32 @@ def rdkservice_getBrowserScore_HTML5():
     try:
         browser_score_dict = {}
         browser_subcategory_list = BrowserPerformanceVariables.html5_test_subcategory_list
-        webinspectURL = 'http://'+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/Main.html?ws='+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/socket/1/1/WebPage'
-        print("url:",webinspectURL)
+        # Get webinspect port with error handling
+        try:
+            webinspect_port = get_webinspect_port()
+            print("\nWebinspect port retrieved: ", webinspect_port)
+        except Exception as e:
+            print("\nFailed to retrieve webinspect port:", e)
+            browser_score_dict["main_score"] = "Unable to get the browser score"
+            browser_score_dict = json.dumps(browser_score_dict)
+            return browser_score_dict
+        
+        webinspectURL = 'http://'+deviceIP+':'+webinspect_port+'/Main.html?ws='+deviceIP+':'+webinspect_port+'/socket/1/1/WebPage'
+        print("\nWebinspect URL:", webinspectURL)
+        
+        # Test basic connectivity before opening browser
+        try:
+            print("\nTesting connection to webinspect server...")
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(5)
+            result = sock.connect_ex((deviceIP, int(webinspect_port)))
+            sock.close()
+            if result == 0:
+                print("Connection to webinspect server successful")
+            else:
+                print("Connection to webinspect server failed (code: %d)" % result)
+        except Exception as e:
+            print("Connection test error:", e)
         driver = openChromeBrowser(webinspectURL);
         if driver != "EXCEPTION OCCURRED":
             time.sleep(10)
@@ -525,7 +723,32 @@ def rdkservice_getBrowserScore_SunSpider():
         browser_score = ''
         browser_score_dict = {}
         browser_subcategory_list = BrowserPerformanceVariables.sunspider_test_subcategory_list
-        webinspectURL = 'http://'+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/Main.html?ws='+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/socket/1/1/WebPage'
+        # Get webinspect port with error handling
+        try:
+            webinspect_port = get_webinspect_port()
+            print("\nWebinspect port retrieved: ", webinspect_port)
+        except Exception as e:
+            print("\nFailed to retrieve webinspect port:", e)
+            browser_score_dict["main_score"] = "Unable to get the browser score"
+            browser_score_dict = json.dumps(browser_score_dict)
+            return browser_score_dict
+        
+        webinspectURL = 'http://'+deviceIP+':'+webinspect_port+'/Main.html?ws='+deviceIP+':'+webinspect_port+'/socket/1/1/WebPage'
+        print("\nWebinspect URL:", webinspectURL)
+        
+        # Test basic connectivity before opening browser
+        try:
+            print("\nTesting connection to webinspect server...")
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(5)
+            result = sock.connect_ex((deviceIP, int(webinspect_port)))
+            sock.close()
+            if result == 0:
+                print("Connection to webinspect server successful")
+            else:
+                print("Connection to webinspect server failed (code: %d)" % result)
+        except Exception as e:
+            print("Connection test error:", e)
         driver = openChromeBrowser(webinspectURL);
         if driver != "EXCEPTION OCCURRED":
             time.sleep(60)
@@ -818,7 +1041,6 @@ def rdkservice_validatePluginFunctionality(plugin,operations,validation_details)
             zorder_result = rdkservice_getValue("org.rdk.RDKShell.1.getZOrder")
             if zorder_result != "EXCEPTION OCCURRED":
                 zorder = zorder_result["clients"]
-                zorder = exclude_from_zorder(zorder)
                 if plugin.lower() in zorder:
                     if zorder[0].lower() != plugin.lower():
                         param = '{"client": "'+plugin+'"}'
@@ -969,7 +1191,6 @@ def move_plugin(obj,plugin,method):
         zorder_status = tdkTestObj.getResult()
         if expectedResult in zorder_status :
             zorder = ast.literal_eval(zorder)["clients"]
-            zorder = exclude_from_zorder(zorder)
             print("zorder: ",zorder)
             if  plugin.lower() in zorder and plugin.lower() == zorder[0]:
                 result_val = "SUCCESS"
@@ -985,13 +1206,6 @@ def move_plugin(obj,plugin,method):
         print("\n Error while executing {} method".format(method))
         tdkTestObj.setResultStatus("FAILURE")
     return result_val
-
-#-------------------------------------------------------------------
-#REMOVE UNWANTED PROCESSES FROM ZORDER AND RETURN UPDATED ZORDER
-#-------------------------------------------------------------------
-def exclude_from_zorder(zorder):
-    new_zorder = [ element for element in zorder if element not in excluded_process_list ]
-    return new_zorder
 
 #-------------------------------------------------------------------------
 #Utility functions for Hardware Performance threshold validation - START
@@ -1060,17 +1274,19 @@ def getConfigFileNameDetail(obj):
         device_Type = deviceDetails["boxtype"]
         deviceConfigFile=""
         status ="SUCCESS"
-        configPath = obj.realpath + "/"   + "fileStore/tdkvRDKServiceConfig"
+        configPath = os.path.join(
+            os.path.normpath(obj.realpath), "fileStore", "tdkvRDKServiceConfig"
+        )
         deviceNameConfigFile = configPath + "/" + device_Name + ".config"
         deviceTypeConfigFile = configPath + "/" + device_Type + ".config"
         # Check whether device / platform config files required for
         # executing the test are present
         if os.path.exists(deviceNameConfigFile) == True:
             deviceConfigFile = deviceNameConfigFile
-            print("[INFO]: Using Device config file: %s" %(deviceNameConfigFile))
+            log_device_config_file(deviceNameConfigFile)
         elif os.path.exists(deviceTypeConfigFile) == True:
             deviceConfigFile = deviceTypeConfigFile
-            print("[INFO]: Using Device config file: %s" %(deviceTypeConfigFile))
+            log_device_config_file(deviceTypeConfigFile)
         else:
             status = "FAILURE"
             print("[ERROR]: No Device config file found : %s or %s" %(deviceNameConfigFile,deviceTypeConfigFile))
@@ -1110,7 +1326,33 @@ def rdkservice_getBrowserScore_AnimationBenchmark():
     fps_list = []
     try:
         browser_score_dict = {}
-        webinspectURL = 'http://'+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/Main.html?ws='+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/socket/1/1/WebPage'
+        # Get webinspect port with error handling
+        try:
+            webinspect_port = get_webinspect_port("com.rdkcentral.animation")
+            print("\nWebinspect port retrieved: ", webinspect_port)
+        except Exception as e:
+            print("\nFailed to retrieve webinspect port:", e)
+            browser_score_dict["main_score"] = "Unable to get the browser score"
+            browser_score_dict = json.dumps(browser_score_dict)
+            return browser_score_dict
+        
+        webinspectURL = 'http://'+deviceIP+':'+webinspect_port+'/Main.html?ws='+deviceIP+':'+webinspect_port+'/socket/1/1/WebPage'
+        print("\nWebinspect URL:", webinspectURL)
+        
+        # Test basic connectivity before opening browser
+        try:
+            print("\nTesting connection to webinspect server...")
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(5)
+            result = sock.connect_ex((deviceIP, int(webinspect_port)))
+            sock.close()
+            if result == 0:
+                print("Connection to webinspect server successful")
+            else:
+                print("Connection to webinspect server failed (code: %d)" % result)
+        except Exception as e:
+            print("Connection test error:", e)
+
         driver = openChromeBrowser(webinspectURL);
         if driver != "EXCEPTION OCCURRED":
             time.sleep(20)
@@ -1167,7 +1409,33 @@ def get_graphical_plugins(conf_file):
 def rdkservice_getBrowserScore_Speedometer():
     try:
         browser_score_dict = {}
-        webinspectURL = 'http://'+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/Main.html?ws='+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/socket/1/1/WebPage'
+        # Get webinspect port with error handling
+        try:
+            webinspect_port = get_webinspect_port("com.rdkcentral.speedometer")
+            print("\nWebinspect port retrieved: ", webinspect_port)
+        except Exception as e:
+            print("\nFailed to retrieve webinspect port:", e)
+            browser_score_dict["main_score"] = "Unable to get the browser score"
+            browser_score_dict = json.dumps(browser_score_dict)
+            return browser_score_dict
+        
+        webinspectURL = 'http://'+deviceIP+':'+webinspect_port+'/Main.html?ws='+deviceIP+':'+webinspect_port+'/socket/1/1/WebPage'
+        print("\nWebinspect URL:", webinspectURL)
+        
+        # Test basic connectivity before opening browser
+        try:
+            print("\nTesting connection to webinspect server...")
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(5)
+            result = sock.connect_ex((deviceIP, int(webinspect_port)))
+            sock.close()
+            if result == 0:
+                print("Connection to webinspect server successful")
+            else:
+                print("Connection to webinspect server failed (code: %d)" % result)
+        except Exception as e:
+            print("Connection test error:", e)
+
         driver = openChromeBrowser(webinspectURL);
         if driver != "EXCEPTION OCCURRED":
             time.sleep(10)
@@ -1193,7 +1461,33 @@ def rdkservice_getBrowserScore_Speedometer():
 def rdkservice_getBrowserScore_MotionMark():
     try:
         browser_score_dict = {}
-        webinspectURL = 'http://'+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/Main.html?ws='+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/socket/1/1/WebPage'
+        # Get webinspect port with error handling
+        try:
+            webinspect_port = get_webinspect_port("com.rdkcentral.motion")
+            print("\nWebinspect port retrieved: ", webinspect_port)
+        except Exception as e:
+            print("\nFailed to retrieve webinspect port:", e)
+            browser_score_dict["main_score"] = "Unable to get the browser score"
+            browser_score_dict = json.dumps(browser_score_dict)
+            return browser_score_dict
+        
+        webinspectURL = 'http://'+deviceIP+':'+webinspect_port+'/Main.html?ws='+deviceIP+':'+webinspect_port+'/socket/1/1/WebPage'
+        print("\nWebinspect URL:", webinspectURL)
+        
+        # Test basic connectivity before opening browser
+        try:
+            print("\nTesting connection to webinspect server...")
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(5)
+            result = sock.connect_ex((deviceIP, int(webinspect_port)))
+            sock.close()
+            if result == 0:
+                print("Connection to webinspect server successful")
+            else:
+                print("Connection to webinspect server failed (code: %d)" % result)
+        except Exception as e:
+            print("Connection test error:", e)
+
         driver = openChromeBrowser(webinspectURL);
         if driver != "EXCEPTION OCCURRED":
             time.sleep(10)
@@ -1226,7 +1520,33 @@ def rdkservice_getBrowserScore_MotionMark():
 def rdkservice_getBrowserScore_Smashcat():
     try:
         browser_score_dict = {}
-        webinspectURL = 'http://'+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/Main.html?ws='+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/socket/1/1/WebPage'
+        # Get webinspect port with error handling
+        try:
+            webinspect_port = get_webinspect_port()
+            print("\nWebinspect port retrieved: ", webinspect_port)
+        except Exception as e:
+            print("\nFailed to retrieve webinspect port:", e)
+            browser_score_dict["main_score"] = "Unable to get the browser score"
+            browser_score_dict = json.dumps(browser_score_dict)
+            return browser_score_dict
+        
+        webinspectURL = 'http://'+deviceIP+':'+webinspect_port+'/Main.html?ws='+deviceIP+':'+webinspect_port+'/socket/1/1/WebPage'
+        print("\nWebinspect URL:", webinspectURL)
+        
+        # Test basic connectivity before opening browser
+        try:
+            print("\nTesting connection to webinspect server...")
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(5)
+            result = sock.connect_ex((deviceIP, int(webinspect_port)))
+            sock.close()
+            if result == 0:
+                print("Connection to webinspect server successful")
+            else:
+                print("Connection to webinspect server failed (code: %d)" % result)
+        except Exception as e:
+            print("Connection test error:", e)
+
         driver = openChromeBrowser(webinspectURL);
         if driver != "EXCEPTION OCCURRED":
             time.sleep(10)
@@ -1266,7 +1586,32 @@ def rdkservice_getBrowserScore_Smashcat():
 def rdkservice_getBrowserScore_Kraken():
     try:
         browser_score_dict = {}
-        webinspectURL = 'http://'+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/Main.html?ws='+deviceIP+':'+BrowserPerformanceVariables.webinspect_port+'/socket/1/1/WebPage'
+        # Get webinspect port with error handling
+        try:
+            webinspect_port = get_webinspect_port("com.rdkcentral.kraken")
+            print("\nWebinspect port retrieved: ", webinspect_port)
+        except Exception as e:
+            print("\nFailed to retrieve webinspect port:", e)
+            browser_score_dict["main_score"] = "Unable to get the browser score"
+            browser_score_dict = json.dumps(browser_score_dict)
+            return browser_score_dict
+        
+        webinspectURL = 'http://'+deviceIP+':'+webinspect_port+'/Main.html?ws='+deviceIP+':'+webinspect_port+'/socket/1/1/WebPage'
+        print("\nWebinspect URL:", webinspectURL)
+        
+        # Test basic connectivity before opening browser
+        try:
+            print("\nTesting connection to webinspect server...")
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(5)
+            result = sock.connect_ex((deviceIP, int(webinspect_port)))
+            sock.close()
+            if result == 0:
+                print("Connection to webinspect server successful")
+            else:
+                print("Connection to webinspect server failed (code: %d)" % result)
+        except Exception as e:
+            print("Connection test error:", e)
         driver = openChromeBrowser(webinspectURL);
         if driver != "EXCEPTION OCCURRED":
             time.sleep(10)
@@ -1358,19 +1703,24 @@ def parse_value_to_float(raw_value):
 #---------------------------------------------------------------------------------------
 def getSummary(Summ_list,obj = False):
     if obj != False:
+        if obj.isStandAlone:
+            tdkStandAlonelib.closePendingStep(obj)
         Value = [x for x in Summ_list]
         getDataAndWriteInFile(Value,obj)
 
-    print("############## Execution Summary #######################")
-    for key in Summ_list:
-        print(key)
-        value = key.split(':')[1]
-        try:
-            numeric_value = parse_value_to_float(value)
-            if numeric_value < 0:
-                print("Check if VM and DUT time is synchronized OR Check if any previous steps got failed.")
-        except ValueError as e:
-            print(e)
+    if Summ_list != []:
+        print("############## Execution Summary #######################")
+        for key in Summ_list:
+            print(key)
+            value = key.split(':')[1]
+            if not re.match(r'^-?\d+(\.\d+)?', value.strip()):
+                continue
+            try:
+                numeric_value = parse_value_to_float(value)
+                if numeric_value < 0:
+                    print("Check if VM and DUT time is synchronized OR Check if any previous steps got failed.")
+            except ValueError as e:
+                print(e)
 
 #Function to test using RESTAPI
 def testusingRestAPI(obj):
@@ -1642,7 +1992,7 @@ def rdkv_install_app(event_listener, app_id, install_timeout=120):
         install_start_time = str(datetime.utcnow()).split()[1]
 
         install_params = '{"appId":"' + app_id + '"}'
-        result = rdkservice_setValue("org.rdk.PackageManagerRDKEMS.1.install", install_params)
+        result = rdkservice_setValue("org.rdk.AppPackageManager.1.install", install_params)
 
         if result == "EXCEPTION OCCURRED":
             print(f"\n Error while initiating app installation for {app_id} \n")
@@ -1812,7 +2162,7 @@ def rdkv_getInstalledPackages():
     try:
         print(f"\nGetting the list of installed packages")
 
-        result = rdkservice_getValue("org.rdk.PackageManagerRDKEMS.1.listPackages")
+        result = rdkservice_getValue("org.rdk.AppPackageManager.1.listPackages")
         if result != "EXCEPTION OCCURRED":
             package_ids = [item["packageId"] for item in result if item["state"] == "INSTALLED"]
             print(f"\nList of packages installed in device: {package_ids}")
@@ -1844,7 +2194,23 @@ def rdkservice_download_app_bundle(download_url):
 def rdkservice_install_app(fileLocator, app_id):
     params = '{ "packageId": "' +app_id+ '", "version": "0.1.0", "additionalMetadata": [ {"name": "type", "value": "native/dac-app"} ], "fileLocator":"' + fileLocator +'" }'
     print(params)
-    result = rdkservice_setValue("org.rdk.PackageManagerRDKEMS.install",params)
+    result = rdkservice_setValue("org.rdk.AppPackageManager.install",params)
+    return result
+#---------------------------------------------------------------
+#UNINSTALL APP
+#---------------------------------------------------------------
+def rdkservice_uninstall_app(app_id):
+    params = '{ "packageId": "' +app_id+ '" }'
+    print(params)
+    result = rdkservice_setValue("org.rdk.AppPackageManager.uninstall",params)
+    return result
+#---------------------------------------------------------------
+#CLOSE APP
+#---------------------------------------------------------------
+def rdkservice_close_app(app_id):
+    params = '{ "appId": "' +app_id+ '" }'
+    print(params)
+    result = rdkservice_setValue("org.rdk.AppManager.closeApp",params)
     return result
 
 #---------------------------------------------------------------
@@ -1870,9 +2236,9 @@ def rdkservice_get_loaded_apps():
 #---------------------------------------------------------------
 def rdkservice_install_launch_app(obj,app_bundle_name, app_name, app_download_url = PerformanceTestVariables.app_download_url,launch =True):
     expectedResult="SUCCESS"
-    print(f"\nCheck if {app_name} is installed in the device")
     tdkTestObj = obj.createTestStep('rdkv_getInstalledPackages')
     tdkTestObj.executeTestCase(expectedResult)
+    print(f"\nCheck if {app_name} is installed in the device")
     status = tdkTestObj.getResult()
     details = tdkTestObj.getResultDetails()
     if status == "SUCCESS" and app_name in details:
@@ -1887,9 +2253,8 @@ def rdkservice_install_launch_app(obj,app_bundle_name, app_name, app_download_ur
         tdkTestObj.setResultStatus("SUCCESS")
         print("\nApp is not installed in the device")
         status = "SUCCESS"
-        print("\nCheck the status of AppManagers in the device")
-        plugins_list = ["org.rdk.DownloadManager", "org.rdk.PackageManagerRDKEMS", "org.rdk.AppManager"]
-        plugin_status_needed = {"org.rdk.DownloadManager":"activated", "org.rdk.PackageManagerRDKEMS":"activated", "org.rdk.AppManager":"activated"}
+        plugins_list = ["org.rdk.DownloadManager", "org.rdk.AppPackageManager", "org.rdk.AppManager"]
+        plugin_status_needed = {"org.rdk.DownloadManager":"activated", "org.rdk.AppPackageManager":"activated", "org.rdk.AppManager":"activated"}
         curr_plugins_status_dict = StabilityTestUtility.get_plugins_status(obj,plugins_list)
         if curr_plugins_status_dict != plugin_status_needed:
             revert = "YES"
@@ -1897,7 +2262,6 @@ def rdkservice_install_launch_app(obj,app_bundle_name, app_name, app_download_ur
             time.sleep(10)
         if status == "SUCCESS":
     #        app_download_url = PerformanceTestVariables.app_download_url
-            print(f"Download {app_bundle_name} from {app_download_url} to install")
             app_download_url = app_download_url + "/" + app_bundle_name
             tdkTestObj = obj.createTestStep('rdkservice_download_app_bundle')
             tdkTestObj.addParameter("download_url", app_download_url)
@@ -1908,14 +2272,12 @@ def rdkservice_install_launch_app(obj,app_bundle_name, app_name, app_download_ur
                 tdkTestObj.setResultStatus("SUCCESS")
                 time.sleep(10)
                 print(f"Successfully downloaded {app_bundle_name}")
-                print(f"Installing {app_bundle_name}")
                 conf_file,result = getConfigFileName(libObj.realpath)
                 fileLocator = ""
                 if result == "SUCCESS":
                     status,fileLocator = getDeviceConfigKeyValue(conf_file,"PACKAGEMANAGER_FILE_LOCATOR")
                 if fileLocator != "":
                     fileLocator = fileLocator + str(details)
-                    print (fileLocator)
                     tdkTestObj = obj.createTestStep('rdkservice_install_app')
                     tdkTestObj.addParameter("fileLocator", fileLocator)
                     tdkTestObj.addParameter("app_id", app_name)
@@ -1925,9 +2287,9 @@ def rdkservice_install_launch_app(obj,app_bundle_name, app_name, app_download_ur
                     details = tdkTestObj.getResultDetails()
                     if status == "SUCCESS":
                         tdkTestObj.setResultStatus("SUCCESS")
-                        print(f"Check if the app is installed successfully")
                         tdkTestObj = obj.createTestStep('rdkv_getInstalledPackages')
                         tdkTestObj.executeTestCase(expectedResult)
+                        print(f"Check if the app is installed successfully")
                         status = tdkTestObj.getResult()
                         details = tdkTestObj.getResultDetails()
                         if status == "SUCCESS" and app_name in details:
@@ -1951,16 +2313,17 @@ def rdkservice_install_launch_app(obj,app_bundle_name, app_name, app_download_ur
             print("Unable to activate the AppManagers")
             status ="FAILURE"
     if Isinstalled and launch:
-        print(f"\nLaunching {app_name}")
         tdkTestObj = obj.createTestStep('rdkservice_launch_app')
         tdkTestObj.addParameter("app_name", app_name)
 
         tdkTestObj.executeTestCase(expectedResult)
+        print(f"\nLaunching {app_name}")
         status = tdkTestObj.getResult()
         details = tdkTestObj.getResultDetails()
 
         if status == "SUCCESS":
             tdkTestObj.setResultStatus("SUCCESS")
+            time.sleep(10)
             print(f"\nCheck if {app_name} is launched")
             app_ids = rdkservice_get_loaded_apps()
             if app_name in app_ids:
@@ -1990,3 +2353,213 @@ def setPS_value(video_test_url):
     except Exception as e:
         print("Failed to set the PersistentStore value: ", e)
         return None
+
+#-----------------------------------------------------------------------------------------
+#TO PRESS KEYS IN UI USING APP MANAGER 
+#-----------------------------------------------------------------------------------------
+def browsertest_keypress(obj,app_name,keys):
+   
+    key_navigate = keys
+    result="FAILURE"
+    param='['
+    index=0
+    expectedResult= "SUCCESS"
+    tdkTestObj = obj.createTestStep('rdkservice_getValue')
+    tdkTestObj.addParameter("method","org.rdk.AppManager.getLoadedApps")
+    tdkTestObj.executeTestCase(expectedResult)
+    print(f"Getting the app instance id of {app_name}")
+    result = tdkTestObj.getResultDetails()
+    status = tdkTestObj.getResult()
+    if status == expectedResult and app_name in result:
+        appinstanceid=""
+        result = ast.literal_eval(result)
+        for item in result:
+            if isinstance(item, dict) and item.get("appId") == app_name:
+                appinstanceid = item.get("appInstanceId")
+        if appinstanceid != "":
+            print("####App instance id of the launched app is: ", appinstanceid)
+            for key in key_navigate:
+                if ":" in key:
+                    param = param + '{\\"keyCode\\": ' + key + ',\\"modifiers\\": ['+ key.split(":")[0] +'],\\"delay\\":0.1}'
+                else:
+                    param = param + '{\\"keyCode\\": ' + key + ',\\"modifiers\\": [],\\"delay\\":0.1}'
+                if index != (len(key_navigate)-1):
+                    param = param + ','
+                else:
+                    param = param + ']'
+                index +=1
+
+            params = '{"client":' + appinstanceid + ',"keys":"{\\"keys\\":'+ param + '}"'
+
+
+            tdkTestObj = obj.createTestStep('rdkservice_setValue')
+            tdkTestObj.addParameter("method","org.rdk.RDKWindowManager.generateKey")
+            tdkTestObj.addParameter("value",params)
+            tdkTestObj.executeTestCase(expectedResult)
+            result = tdkTestObj.getResult()
+            if expectedResult in result:
+                tdkTestObj.setResultStatus("SUCCESS")
+                print("SUCCESS: Navigated through UI and started the test")
+                result = "SUCCESS"
+            else:
+                tdkTestObj.setResultStatus("FAILURE")
+                print("FAILURE : Failed to start the test by navigating through UI")
+        else:
+            print("Failed to get appinstanceId")
+            tdkTestObj.setResultStatus("FAILURE")
+    else:
+        print("Failed to get the loaded apps")
+        tdkTestObj.setResultStatus("FAILURE")
+    return result  
+
+#This function retrieves the playback timestamps from the application log file for the specified app.
+    
+def getPlaybackTimestamps(obj, app_name):
+    app_log_file = obj.logpath+"/"+str(obj.execID)+"/"+str(obj.execID)+"_"+str(obj.execDevId)+"_"+str(obj.resultId)+"_mvs_applog.txt"
+    continue_count = 0
+    file_check_count = 0
+    logging_flag = 0
+    load_video = ""
+    playback_started = ""
+    lastIndex = 0
+    while True:
+        if file_check_count > 60:
+            print("\nREST API Logging is not happening properly. Exiting...")
+            break;
+        if os.path.exists(app_log_file):
+            logging_flag = 1
+            break;
+        else:
+            file_check_count += 1
+            time.sleep(1);
+    while logging_flag:
+        if continue_count > 60:
+            print("\nApp not proceeding for 60 secs. Exiting...")
+            break;
+        with open(app_log_file,'r') as f:
+            lines = f.readlines()
+        if lines:
+            if len(lines) != lastIndex:
+                continue_count = 0
+                for i in range(lastIndex,len(lines)):
+                    print(lines[i])
+                    if "Video Player Playing" in lines[i]:
+                        print("Found 'Video Player Playing' log line: {}".format(lines[i]))
+                        playback_match = re.search(r"\b\d{2}:\d{2}:\d{2}(?:[.:]\d+)?\b", lines[i])
+                        playback_started = playback_match.group(0) if playback_match else ""
+                        print("Video Player Playing at: {}".format(playback_started))
+
+                lastIndex = len(lines)
+                if playback_started != "":
+                    break;
+            else:
+                continue_count += 1
+        else:
+            continue_count += 1
+        time.sleep(1)
+
+    if playback_started != "":
+        ssh_params = rdkservice_getSSHParams(obj.realpath, obj.IP)
+        if ssh_params == "" or ssh_params == "{}":
+            print("Failed to get SSH parameters from configuration")
+            return "", playback_started
+
+        ssh_params_dict = json.loads(ssh_params)
+        ssh_method = ssh_params_dict.get("ssh_method")
+        credentials = ssh_params_dict.get("credentials")
+
+        if not ssh_method or not credentials:
+            print("SSH method or credentials not found in configuration")
+            return "", playback_started
+
+        cmd = "grep DEFAULT_APP_STORAGE_PATH /etc/device.properties | cut -d'=' -f2"
+        log_path = rdkservice_getRequiredLog(ssh_method, credentials, cmd)
+        log_path_lines = [line.strip() for line in log_path.splitlines() if line.strip()]
+        if not log_path_lines:
+            print("Failed to get the application storage path")
+            return "", playback_started
+        log_path = log_path_lines[-1]
+        log_file = log_path +"/" + app_name + "/"+ app_name+".log"
+        cmd = f"grep -i 'wpe load committed' {log_file} | tail -n 1 | cut -d' ' -f2 | sed 's/:$//'"
+        output = rdkservice_getRequiredLog(ssh_method, credentials, cmd)
+        clean_output = re.sub(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])", "", output)
+        load_match = re.search(r"\b\d{2}:\d{2}:\d{2}(?:[.:]\d+)?\b", clean_output)
+        load_video = load_match.group(0) if load_match else ""
+        print("load_video:", load_video) 
+        if not load_video:
+            print("Failed to get the load video time")
+            return "", playback_started
+    else:
+        print("Playback did not start")
+        return "", ""
+    
+    return load_video, playback_started    
+
+# Function to test successive playback of video streams
+def testSuccessivePlayback(obj,expected_streams):
+    app_log_file = obj.logpath+"/"+str(obj.execID)+"/"+str(obj.execID)+"_"+str(obj.execDevId)+"_"+str(obj.resultId)+"_mvs_applog.txt"
+    continue_count = 0
+    file_check_count = 0
+    logging_flag = 0
+    hang_detected = 0
+    test_result = ""
+    expected_play_evt = ""
+    observed_play_evt = ""
+    expected_pause_evt = ""
+    observed_pause_evt = ""
+    lastLine = None
+    lastIndex = 0
+    play_event_count = 0
+    stream_results = {}
+    while True:
+        if file_check_count > 60:
+            print("\nREST API Logging is not happening properly. Exiting...")
+            break;
+        if os.path.exists(app_log_file):
+            logging_flag = 1
+            break;
+        else:
+            file_check_count += 1
+            time.sleep(1);
+    while logging_flag:
+        if continue_count > 60:
+            hang_detected = 1
+            print("\nApp not proceeding for 60 secs. Exiting...")
+            break;
+        with open(app_log_file,'r') as f:
+            lines = f.readlines()
+        if lines:
+            if len(lines) != lastIndex:
+                continue_count = 0
+                for i in range(lastIndex,len(lines)):
+                    print(lines[i])
+                    if "Video Player Playing" in lines[i]:
+                        play_event_count += 1
+                    stream_match = re.search(r"STREAM (\d+) PLAYBACK RESULT\s*:\s*(SUCCESS|FAILURE)", lines[i])
+                    if stream_match:
+                        stream_results[int(stream_match.group(1))] = stream_match.group(2)
+                    elif "TEST RESULT:" in lines[i]:
+                        test_result = lines[i]
+                lastIndex = len(lines)
+                if test_result != "":
+                    break;
+            else:
+                continue_count += 1
+        else:
+            continue_count += 1
+        time.sleep(1)
+    playback_status = "FAILURE"
+    streams_ok = True
+    for stream_num in range(1,expected_streams+1):
+        if stream_results.get(stream_num) != "SUCCESS":
+            streams_ok = False
+            print("\n Stream {} did not report a successful playback".format(stream_num))
+    if play_event_count < expected_streams:
+        print("\n Only {} of {} streams started playback".format(play_event_count,expected_streams))
+    elif not streams_ok:
+        print("\n Playback started on all {} streams, but not all of them completed successfully".format(expected_streams))
+    elif "TEST RESULT: SUCCESS" not in test_result:
+        print("\n Final test result is not SUCCESS")
+    else:
+        playback_status = "SUCCESS"
+    return test_result,play_event_count,stream_results,playback_status    

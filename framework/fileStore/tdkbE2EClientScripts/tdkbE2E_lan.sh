@@ -31,10 +31,10 @@ get_lan_ip_address()
         echo "OUTPUT:$value"
 }
 
-# Get the IPV6 address of the LAN after connecting to it
+# Get the global IPV6 address of the LAN after connecting to it
 get_lan_ipv6_address()
 {
-        value="$(ifconfig -a $var2 | grep "$var3" | tr -s " " |  grep -v Link | cut -d " " -f4 | cut -d "/" -f1 | head -1)"
+        value="$(ifconfig -a $var2 | grep "$var3" | tr -s " " | grep -v -i Link | grep 'prefixlen 128' | awk '{print $2}' | head -1)"
         echo "OUTPUT:$value"
 }
 
@@ -97,6 +97,69 @@ ping_to_host()
         if [ $route_add_cmd = "SUCCESS" ] && [ $ping_cmd = "SUCCESS" ]  && [ $route_del_cmd = "SUCCESS" ]; then
                 echo "OUTPUT:SUCCESS"
         else
+                echo "OUTPUT:FAILURE"
+        fi
+}
+
+# IPv6 ping to a host url
+ipv6_ping_to_host()
+{
+        ping_cmd="$(ping -6 -I $var3 -c 3 $var2 > /dev/null && echo "SUCCESS" || echo "FAILURE")"
+        if [ $ping_cmd = "SUCCESS" ]; then
+                echo "OUTPUT:SUCCESS"
+        else
+                echo "OUTPUT:FAILURE"
+        fi
+}
+
+#Verify ping to a network successfully
+ping_to_ipv4_start()
+{
+        route_add_cmd="$(sudo ip route add "$var3" via "$var4" > /dev/null 2>&1 && echo "SUCCESS" || echo "FAILURE")"
+        remove_logfile="$(rm -f "$var6" > /dev/null 2>&1 && echo "SUCCESS" || echo "FAILURE")"
+        echo "PING_START:$(date '+%Y-%m-%d %H:%M:%S')" > "$var6"
+        ping -q -i 5 -w "$var5" "$var3" >> "$var6" 2>&1 &
+        ping_pid=$!
+        ping_started="$(kill -0 $ping_pid > /dev/null 2>&1 && echo "SUCCESS" || echo "FAILURE")"
+        route_del_cmd="$(sudo ip route delete "$var3" via "$var4" > /dev/null 2>&1 && echo "SUCCESS" || echo "FAILURE")"
+        if [ "$route_add_cmd" = "SUCCESS" ] && [ "$remove_logfile" = "SUCCESS" ] && [ "$ping_started" = "SUCCESS" ] &&  [ "$route_del_cmd" = "SUCCESS" ] ; then
+                echo "OUTPUT:SUCCESS"
+        else
+                echo "OUTPUT:FAILURE"
+        fi
+}
+
+#Validate long-running IPv4 ping output for packet loss
+ping_to_ipv4_check()
+{
+        ping_file="$var2"
+        wait_count=0
+        max_wait_count=20
+        if [ ! -f "$ping_file" ]; then
+                echo "PING_FILE_MISSING:$ping_file"
+                echo "OUTPUT:FAILURE"
+                return
+        fi
+        summary_line=""
+        while [ $wait_count -lt $max_wait_count ]; do
+                summary_line="$(grep -E '[0-9]+ packets transmitted' "$ping_file" | tail -1)"
+                if [ -n "$summary_line" ]; then
+                        break
+                fi
+                sleep 2
+                wait_count=$((wait_count + 1))
+        done
+        if [ -z "$summary_line" ]; then
+                echo "PING_SUMMARY_MISSING"
+                echo "OUTPUT:FAILURE"
+                return
+        fi
+        packet_loss="$(echo "$summary_line" | sed -n 's/.* \([0-9][0-9]*\)% packet loss.*/\1/p')"
+        if [ "$packet_loss" = "0" ]; then
+                echo "OUTPUT:SUCCESS"
+        else
+                echo "SUMMARY: $summary_line"
+                echo "PACKET_LOSS: ${packet_loss:-unknown}%"
                 echo "OUTPUT:FAILURE"
         fi
 }
@@ -224,7 +287,7 @@ tcp_get_client_throughput()
 tcp_init_server()
 {
         #If server port is provided as input
-        if [ -n $var4 ]; then
+        if [ -n "$var4" ]; then
             rm -rf $var2
             iperf -s -B $var3 -i 1 -p $var4 > $var2 &
         #If server port is not provided take default port
@@ -243,7 +306,9 @@ tcp_request()
         bindStatus="$(cat $var4 | grep "bind failed:" && echo "FAILURE" || echo "SUCCESS")"
         echo "bindStatus:$bindStatus"
         if [ $bindStatus = "SUCCESS" ]; then
-                value="$(cat $var4 | grep bits/sec | cut -d ' ' -f 11)"
+                # Uncomment below line and comment out next line if Ubuntu version < 22.04
+                # value="$(cat $var4 | grep bits/sec | cut -d ' ' -f 11)"
+                value="$(cat $var4 | grep bits/sec | awk '{ print $7 }' | tail -1)"
                 echo "OUTPUT:$value"
         else
                 echo "OUTPUT:"
@@ -385,7 +450,8 @@ start_node()
 #To kill the selenium hub and node
 kill_selenium()
 {
-        sudo kill -9 `echo $(ps -ef | grep selenium | grep -v grep|awk '{print $2;}')`
+        value="$(sudo pkill -f "node" > /dev/null 2>&1 && echo "SUCCESS" || echo "FAILURE")"
+        echo "OUTPUT:$value"
 }
 
 #Triggering port
@@ -471,6 +537,12 @@ case $event in
         ping_to_network;;
    "ping_to_host")
         ping_to_host;;
+   "ipv6_ping_to_host")
+        ipv6_ping_to_host;;
+   "ping_to_ipv4_start")
+        ping_to_ipv4_start;;
+   "ping_to_ipv4_check")
+        ping_to_ipv4_check;;
    "wget_http_network")
         wget_http_network;;
    "wget_https_network")

@@ -113,10 +113,9 @@ if expectedResult in result.upper():
     tdkTestObj = obj.createTestStep('rdkv_media_pre_requisites');
     tdkTestObj.executeTestCase(expectedResult);
     setWebKitSocketPort(webinspect_port_html)
-    # Setting the pre-requites for media test. Launching the wekit instance via RDKShell and
-    # moving it to the front, openning a socket connection to the webkit inspect page and
+    # Setting the pre-requisites for media test. Launching the required test app via AppManager and
     # getting the details for proc validation from config file
-    pre_requisite_status,webkit_console_socket,validation_dict = setMediaTestPreRequisites(obj,webkit_instance_html)
+    pre_requisite_status,webkit_console_socket,validation_dict = setMediaTestPreRequisites(obj,MediaValidationVariables.html_player_app_id,MediaValidationVariables.html_player_app_download_url)
     if pre_requisite_status == "SUCCESS":
         tdkTestObj.setResultStatus("SUCCESS");
         print("Pre conditions for the test are set successfully")
@@ -144,8 +143,9 @@ if expectedResult in result.upper():
         #http://*testManagerIP*/rdk-test-tool/fileStore/lightning-apps/htmlplayer.html?
         #url=<video_aac_h264_mp4_url>&operations=pause(30),play(10)
 
-        # Setting the video test url in webkit instance using RDKShell
-        launch_status = launchPlugin(obj,webkit_instance_html,video_test_url)
+        # Setting the video test url in PersistentStore and launching the test app using AppManager
+        setPS_value(video_test_url)
+        launch_status = launchApp(obj,MediaValidationVariables.html_player_app_id)
         if "SUCCESS" in launch_status:
             # Monitoring the app progress, checking whether app plays the video properly or any hang detected in between,
             # performing proc entry check and getting the test result from the app
@@ -171,9 +171,8 @@ if expectedResult in result.upper():
         print("\nSet post conditions...")
         tdkTestObj = obj.createTestStep('rdkv_media_post_requisites');
         tdkTestObj.executeTestCase(expectedResult);
-        # Setting the post-requites for media test.Removing app url from webkit instance and
-        # moving next high z-order app to front (residentApp if its active)
-        post_requisite_status = setMediaTestPostRequisites(obj,webkit_instance_html,webkit_console_socket)
+        # Setting the post-requisites for media test. Terminating the bolt app.
+        post_requisite_status = setMediaTestPostRequisites(MediaValidationVariables.html_player_app_id)
         if post_requisite_status == "SUCCESS":
             print("Post conditions for the test are set successfully\n")
             tdkTestObj.setResultStatus("SUCCESS");

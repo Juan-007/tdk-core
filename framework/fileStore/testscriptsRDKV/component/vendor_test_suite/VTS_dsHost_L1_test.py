@@ -108,17 +108,17 @@ if "SUCCESS" in result.upper():
     password = ssh_params[1]
 
     #Set module
-    modules = ["L1 dsHost", "L1 dsHost -- advanced"]
+    modules = ["L1 dsHost"]
     #Set binary name
     binaryName = DeviceSettings_binaryName
     #Set TestCase Config
-    binaryConfig = Host_binaryConfig
+    binaryConfig = Host_SOURCE_binaryConfig if "SOURCE" in DEVICE_TYPE.upper() else Host_SINK_binaryConfig
     #Set basepath of test
-    basePath = VTS_Binary_basePath + DeviceSettings_basePath
+    basePath =  DeviceSettings_basePath
     #SkipTestCaseList
     SkipTestCaseList = Host_L1_SkipTestCaseList
     boxtype = obj.getDeviceBoxType();
-    if (boxtype == "RPI-Client"):
+    if ("RPI-Client" in boxtype):
         SkipTestCaseList = Host_L1_SkipTestCaseList_RPI
 
     for module in modules:
@@ -139,7 +139,7 @@ if "SUCCESS" in result.upper():
                 print("####################################################################################")
 
                 binaryPath = "cd " + basePath + " ; ./" + binaryName + " -p " + binaryConfig
-                executionSummary = runTest(binaryPath, module, testCaseID, testList, testCaseList, SkipTestCaseList)
+                executionSummary = runTest(binaryPath, module, testCaseID, testList, testCaseList, SkipTestCaseList, binaryConfig)
     
                 executePostRequisites()
    

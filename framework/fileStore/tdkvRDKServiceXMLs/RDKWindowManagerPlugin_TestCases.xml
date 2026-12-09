@@ -62,25 +62,25 @@
         </prerequisite>
 
         <!-- PluginPreRequisite 3 -->
-        <prerequisite requisiteId="3" requisiteName="Activate_PackageManagerRDKEMS_Plugin">
+        <prerequisite requisiteId="3" requisiteName="Activate_AppPackageManager_Plugin">
             <testStep testStepId="1" name="Check_PluginActive_Status" method="Get_Plugin_Status" saveResult="true" pluginName="Controller">
                 <params>
-                    <param tag="plugin" value="org.rdk.PackageManagerRDKEMS" indexOnly="true"/>
+                    <param tag="plugin" value="org.rdk.AppPackageManager" indexOnly="true"/>
                 </params>
-                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.PackageManagerRDKEMS"/>
+                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.AppPackageManager"/>
             </testStep>
             <testStep testStepId="2" name="Activate_Plugin" method="Activate_Plugin" pluginName="Controller">
-                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.PackageManagerRDKEMS"/>
+                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.AppPackageManager"/>
                 <params>
-                    <param tag="callsign" value="org.rdk.PackageManagerRDKEMS"/>
+                    <param tag="callsign" value="org.rdk.AppPackageManager"/>
                 </params>
             </testStep>
             <testStep testStepId="3" name="Check_PluginActive_Status" method="Get_Plugin_Status" pluginName="Controller">
-                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.PackageManagerRDKEMS"/>
+                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.AppPackageManager"/>
                 <params>
-                    <param tag="plugin" value="org.rdk.PackageManagerRDKEMS" indexOnly="true"/>
+                    <param tag="plugin" value="org.rdk.AppPackageManager" indexOnly="true"/>
                 </params>
-                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.PackageManagerRDKEMS" expectedValues="activated"/>
+                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.AppPackageManager" expectedValues="activated"/>
             </testStep>
         </prerequisite>
         
@@ -132,17 +132,17 @@
 
         <!-- PluginPreRequisite 6 -->
         <prerequisite requisiteId="6" requisiteName="Check_Existing_Package_Before_Install">
-            <testStep testStepId="1" name="Check_Existing_Package" method="List_Package_Info" pluginName="PackageManager" saveResult="true">
-                <resultGeneration useMethodTag="packagemanager_list_packages">
+            <testStep testStepId="1" name="Check_Existing_Package" method="List_Package_Info" pluginName="AppPackageManager" saveResult="true">
+                <resultGeneration useMethodTag="app_packagemanager_list_packages">
                     <arguments value="exceptional_cases" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </resultGeneration>
             </testStep>
-            <testStep testStepId="2" name="Uninstall_Existing_Package" method="Uninstall_Package" pluginName="PackageManager" delay="10">
-                <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+            <testStep testStepId="2" name="Uninstall_Existing_Package" method="Uninstall_Package" pluginName="AppPackageManager" delay="10">
+                <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                 <params>
                     <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </params>
-                <resultGeneration useMethodTag="packagemanager_null_result_validation" arguments="empty_result_validation"/>
+                <resultGeneration useMethodTag="app_packagemanager_null_result_validation" arguments="empty_result_validation"/>
             </testStep>
             <testStep testStepId="3" name="Download_ValidParameters" method="Download_Package" pluginName="DownloadManager" saveResult="true" delay="5">
                 <params>
@@ -161,7 +161,7 @@
                     <expectedValues useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_MD5SUM_VALUE"/>
                 </resultGeneration>
             </testStep>
-            <testStep testStepId="6" name="Install" method="Install_Package" pluginName="PackageManager" delay="3">
+            <testStep testStepId="6" name="Install" method="Install_Package" pluginName="AppPackageManager" delay="3">
                 <params>
                     <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     <param tag="version" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_VERSION"/>
@@ -169,10 +169,10 @@
                     <param tag="name" useConfigFile="true" key="PACKAGEMANAGER_ADDITIONALMETADATA_NAME"/>
                     <param tag="value" useConfigFile="true" key="PACKAGEMANAGER_ADDITIONALMETADATA_VALUE"/>
                 </params>
-                <resultGeneration useMethodTag="packagemanager_null_result_validation"/>
+                <resultGeneration useMethodTag="app_packagemanager_null_result_validation"/>
             </testStep>
-            <testStep testStepId="7" name="Verify_Installed_Package" method="List_Package_Info" pluginName="PackageManager" delay="5">
-                <resultGeneration useMethodTag="packagemanager_check_install_package">
+            <testStep testStepId="7" name="Verify_Installed_Package" method="List_Package_Info" pluginName="AppPackageManager" delay="5">
+                <resultGeneration useMethodTag="app_packagemanager_check_install_package">
                     <expectedValues useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </resultGeneration>
             </testStep>
@@ -183,8 +183,6 @@
             <testStep testStepId="1" name="Launch_App_Valid_Params" method="Launch_App" pluginName="AppManager">
                 <params>
                     <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                    <param tag="intent" value=""/>
-                    <param tag="launchArgs" value=""/>
                 </params>
                 <resultGeneration useMethodTag="appmanager_null_result_validation"/>
             </testStep>
@@ -198,11 +196,12 @@
         <!-- PluginPreRequisite 8 -->
         <prerequisite requisiteId="8" requisiteName="Register_And_Listen_Events" type="eventRegister" trace="false">
             <event pluginName="RDKWindowManager" eventName="Event_On_User_Inactivity"/>
+            <event pluginName="RDKWindowManager" eventName="Event_On_Screenshot_Complete"/>
         </prerequisite>
     </pluginPreRequisite>
     
     <!-- Test case 01 -->
-    <testCase testCaseId="RWM_01" testCaseName="RWM_Check_Add_Key_Intercepts" desc="Pass a valid list of key intercepts and ensure the method successfully adds the intercepts without errors">
+    <testCase testCaseId="RWM_01" testCaseName="RDKWindowManager_Add_Key_Intercepts" desc="Pass a valid list of key intercepts and ensure the method successfully adds the intercepts without errors">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -222,7 +221,7 @@
     </testCase>
 
     <!-- Test case 02 -->
-    <testCase testCaseId="RWM_02" testCaseName="RWM_AddKeyIntercepts_Empty_Modifiers" desc="Pass an empty modifiers to the method and ensure it handles the input gracefully">
+    <testCase testCaseId="RWM_02" testCaseName="RDKWindowManager_AddKeyIntercepts_Empty_Modifiers" desc="Pass an empty modifiers parameter to the addKeyIntercepts method and check that the API processes the request successfully without errors, handling the empty input gracefully">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -242,7 +241,7 @@
     </testCase>
 
     <!-- Test case 03 -->
-    <testCase testCaseId="RWM_03" testCaseName="RWM_Check_AddKeyIntercepts_Invalid_Keys" desc="Pass a list containing invalid key intercepts and ensure the method returns an appropriate error or handles the input correctly">
+    <testCase testCaseId="RWM_03" testCaseName="RDKWindowManager_AddKeyIntercepts_Invalid_Keys" desc="Pass a list containing invalid key intercepts and ensure the method returns an appropriate error or handles the input correctly">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -262,17 +261,12 @@
     </testCase>
 
     <!-- Test case 04 -->
-    <testCase testCaseId="RWM_04" testCaseName="RWM_Check_Create_Display_Valid_Params" desc="Test the createDisplay method by passing valid displayParams containing all required fields and valid values. Ensure the display is created successfully without errors">
+    <testCase testCaseId="RWM_04" testCaseName="RDKWindowManager_Create_Display_Valid_Params" desc="Test the createDisplay method by passing valid displayParams containing all required fields and valid values. Ensure the display is created successfully without errors">
         <testCaseInfo testCaseType="direct"/>
-        <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
-            <resultGeneration useMethodTag="appmanager_get_app_instance_id">
-                <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-            </resultGeneration>
-        </testStep>
-        <testStep testStepId="2" name="Create_Display_Valid_Params" method="Create_Display">
+        <testStep testStepId="1" name="Create_Display_Valid_Params" method="Create_Display">
             <params>
-                <param tag="clientId" usePreviousResult="true" Id="1" useMethodTag="appmanager_get_previous_appinstance_id"/>
-                <param tag="displayName" value="Main Display"/>
+                <param tag="clientId" value="testdisplay"/>
+                <param tag="displayName" value="testdisplay"/>
                 <param tag="displayWidth" value="1920"/>
                 <param tag="displayHeight" value="1080"/>
                 <param tag="virtualWidth" value="1920"/>
@@ -283,7 +277,7 @@
     </testCase>
 
     <!-- Test case 05 -->
-    <testCase testCaseId="RWM_05" testCaseName="RWM_CreateDisplay_Empty_DisplayParams" desc="Test the createDisplay method by passing an empty object or null as displayParams. Ensure the method handles the input gracefully and returns an appropriate error or failure response">
+    <testCase testCaseId="RWM_05" testCaseName="RDKWindowManager_CreateDisplay_Empty_DisplayParams" desc="Test the createDisplay method by passing an empty object or null as displayParams. Ensure the method handles the input gracefully and returns an appropriate error or failure response">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Create_Display_Empty_Params" method="Empty_Create_Display">
             <params>
@@ -299,7 +293,7 @@
     </testCase>
 
     <!-- Test case 06 -->
-    <testCase testCaseId="RWM_06" testCaseName="RWM_Create_Display_Invalid_Params" desc="Test the createDisplay method by passing displayParams with invalid or malformed data">
+    <testCase testCaseId="RWM_06" testCaseName="RDKWindowManager_Create_Display_Invalid_Params" desc="Test the createDisplay method by passing displayParams with invalid or malformed data">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Create_Display_Invalid_Params" method="Empty_Create_Display">
             <params>
@@ -315,7 +309,7 @@
     </testCase>
 
     <!-- Test case 07 -->
-    <testCase testCaseId="RWM_07" testCaseName="RWM_Check_Enable_Inactivity_Reporting" desc="Test the API by passing enable parameter as true to ensure inactivity reporting is successfully enabled">
+    <testCase testCaseId="RWM_07" testCaseName="RDKWindowManager_Enable_Inactivity_Reporting" desc="Test the API by passing enable parameter as true to ensure inactivity reporting is successfully enabled">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Enable_Inactivity_Reporting" method="Enable_Inactivity_Reporting">
             <params>
@@ -326,7 +320,7 @@
     </testCase>
 
     <!-- Test case 08 -->
-    <testCase testCaseId="RWM_08" testCaseName="RWM_Check_Disable_Inactivity_Reporting" desc="Test the API by passing enable parameter as false to ensure inactivity reporting is successfully disabled">
+    <testCase testCaseId="RWM_08" testCaseName="RDKWindowManager_Disable_Inactivity_Reporting" desc="Test the API by passing enable parameter as false to ensure inactivity reporting is successfully disabled">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Disable_Inactivity_Reporting" method="Enable_Inactivity_Reporting">
             <params>
@@ -337,7 +331,7 @@
     </testCase>
 
     <!-- Test case 09 -->
-    <testCase testCaseId="RWM_09" testCaseName="RWM_Check_Enable_Inactivity_Reporting_Invalid_Value" desc="Test the API by passing an invalid value for enable to ensure the API handles invalid inputs gracefully and returns an appropriate error">
+    <testCase testCaseId="RWM_09" testCaseName="RDKWindowManager_Enable_Inactivity_Reporting_Invalid_Value" desc="Test the API by passing an invalid value for enable to ensure the API handles invalid inputs gracefully and returns an appropriate error">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Enable_Inactivity_Reporting_Invalid" method="String_Enable_Inactivity_Reporting">
             <params>
@@ -348,7 +342,7 @@
     </testCase>
 
     <!-- Test case 10 -->
-    <testCase testCaseId="RWM_10" testCaseName="RWM_Check_GenerateKey_Valid_Key" desc="Verify the behavior of generateKey when called with valid key press and release. Ensure the method triggers the correct key without errors">
+    <testCase testCaseId="RWM_10" testCaseName="RDKWindowManager_GenerateKey_Valid_Key" desc="Verify the behavior of generateKey when called with valid key press and release. Ensure the method triggers the correct key without errors">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -367,7 +361,7 @@
     </testCase>
 
     <!-- Test case 11 -->
-    <testCase testCaseId="RWM_11" testCaseName="RWM_GenerateKey_Invalid_KeyCode" desc="Test generateKey with invalid or unsupported key codes. Verify that the method handles the input gracefully and does not trigger any unintended behavior">
+    <testCase testCaseId="RWM_11" testCaseName="RDKWindowManager_GenerateKey_Invalid_KeyCode" desc="Test generateKey with invalid or unsupported key codes. Verify that the method handles the input gracefully and does not trigger any unintended behavior">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -386,7 +380,7 @@
     </testCase>
 
     <!-- Test case 12 -->
-    <testCase testCaseId="RWM_12" testCaseName="RWM_GenerateKey_No_Params" desc="Check the response of generateKey when no parameters are provided. Ensure the method either throws an appropriate error or handles the scenario as expected">
+    <testCase testCaseId="RWM_12" testCaseName="RDKWindowManager_GenerateKey_No_Params" desc="Check the response of generateKey when no parameters are provided. Ensure the method either throws an appropriate error or handles the scenario as expected">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Generate_Key_No_Params" method="Generate_Key">
             <resultGeneration useMethodTag="rwm_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
@@ -394,7 +388,7 @@
     </testCase>
 
     <!-- Test case 13 -->
-    <testCase testCaseId="RWM_13" testCaseName="RWM_Check_Successful_Retrieval_Active_Application_IDs" desc="Verify the successful retrieval of active application IDs when there are multiple active applications">
+    <testCase testCaseId="RWM_13" testCaseName="RDKWindowManager_Get_Active_Application_IDs" desc="Verify the successful retrieval of active application IDs when there are multiple active applications">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_Active_Application_IDs" method="Get_Apps">
             <resultGeneration useMethodTag="rwm_get_apps"/>
@@ -402,7 +396,7 @@
     </testCase>
 
     <!-- Test case 14 -->
-    <testCase testCaseId="RWM_14" testCaseName="RWM_RemoveKeyIntercept_Valid_Params" desc="Pass a valid intercept parameter and ensure the key intercept is successfully removed">
+    <testCase testCaseId="RWM_14" testCaseName="RDKWindowManager_RemoveKeyIntercept_Valid_Params" desc="Pass a valid intercept parameter and ensure the key intercept is successfully removed">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -420,7 +414,7 @@
     </testCase>
 
     <!-- Test case 15 -->
-    <testCase testCaseId="RWM_15" testCaseName="RWM_RemoveKeyIntercept_Invalid_Params" desc="Verify removeKeyIntercept with an invalid intercept value">
+    <testCase testCaseId="RWM_15" testCaseName="RDKWindowManager_RemoveKeyIntercept_Invalid_Params" desc="Verify removeKeyIntercept with an invalid intercept value">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Remove_Key_Intercept_Invalid" method="Negative_Remove_Key_Intercept">
             <params>
@@ -433,7 +427,7 @@
     </testCase>
 
     <!-- Test case 16 -->
-    <testCase testCaseId="RWM_16" testCaseName="RWM_RemoveKeyIntercept_Empty_Params" desc="Pass a null or empty intercept parameter and ensure the API handles the input gracefully, returning an appropriate error or failure response">
+    <testCase testCaseId="RWM_16" testCaseName="RDKWindowManager_RemoveKeyIntercept_Empty_Params" desc="Pass a null or empty intercept parameter and ensure the API handles the input gracefully, returning an appropriate error or failure response">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Remove_Key_Intercept_Empty" method="Negative_Remove_Key_Intercept">
             <params>
@@ -446,7 +440,7 @@
     </testCase>
 
     <!-- Test case 17 -->
-    <testCase testCaseId="RWM_17" testCaseName="RWM_Check_Reset_Inactivity_Time" desc="Call the resetInactivityTime method and ensure it executes successfully, resetting the inactivity timer as expected">
+    <testCase testCaseId="RWM_17" testCaseName="RDKWindowManager_Reset_Inactivity_Time" desc="Call the resetInactivityTime method and ensure it executes successfully, resetting the inactivity timer as expected">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Reset_Inactivity_Time" method="Reset_Inactivity_Time">
             <resultGeneration useMethodTag="rwm_null_result_validation"/>
@@ -454,7 +448,7 @@
     </testCase>
 
     <!-- Test case 18 -->
-    <testCase testCaseId="RWM_18" testCaseName="RWM_Check_SetInactivityInterval_Valid_Positive_Value" desc="Call the setInactivityInterval method with a valid positive integer value for the interval parameter. Ensure the method executes successfully and sets the inactivity interval as expected.">
+    <testCase testCaseId="RWM_18" testCaseName="RDKWindowManager_SetInactivityInterval_Valid_Positive_Value" desc="Call the setInactivityInterval method with a valid positive integer value for the interval parameter. Ensure the method executes successfully and sets the inactivity interval as expected.">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Set_Inactivity_Interval" method="Set_Inactivity_Interval">
             <params>
@@ -465,7 +459,7 @@
     </testCase>
 
     <!-- Test case 19 -->
-    <testCase testCaseId="RWM_19" testCaseName="RWM_SetInactivityInterval_NegativeValue" desc="Call the setInactivityInterval method with a negative integer value for the interval parameter and ensure it returns an appropriate error">
+    <testCase testCaseId="RWM_19" testCaseName="RDKWindowManager_SetInactivityInterval_NegativeValue" desc="Call the setInactivityInterval method with a negative integer value for the interval parameter and ensure it returns an appropriate error">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Set_Inactivity_Interval_Negative" method="Set_Inactivity_Interval">
             <params>
@@ -476,7 +470,7 @@
     </testCase>
 
     <!-- Test case 20 -->
-    <testCase testCaseId="RWM_20" testCaseName="RWM_Check_SetFocus_Valid_Client" desc="Pass a valid client to the setFocus method and ensure the focus is successfully set to the specified application">
+    <testCase testCaseId="RWM_20" testCaseName="RDKWindowManager_SetFocus_Valid_Client" desc="Pass a valid client to the setFocus method and ensure the focus is successfully set to the specified application">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -492,7 +486,7 @@
     </testCase>
 
     <!-- Test case 21 -->
-    <testCase testCaseId="RWM_21" testCaseName="RWM_SetFocus_Invalid_Client" desc="Pass an invalid or non-existent client to the setFocus method and ensure the method returns an appropriate error or failure response">
+    <testCase testCaseId="RWM_21" testCaseName="RDKWindowManager_SetFocus_Invalid_Client" desc="Pass an invalid or non-existent client to the setFocus method and ensure the method returns an appropriate error or failure response">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Set_Focus_Invalid_Client" method="Set_Focus">
             <params>
@@ -503,7 +497,7 @@
     </testCase>
 
     <!-- Test case 22 -->
-    <testCase testCaseId="RWM_22" testCaseName="RWM_SetFocus_Empty_Client" desc="Pass an empty string as the client to the setFocus method and ensure the method handles the input gracefully, returning an appropriate error or failure response">
+    <testCase testCaseId="RWM_22" testCaseName="RDKWindowManager_SetFocus_Empty_Client" desc="Pass an empty string as the client to the setFocus method and ensure the method handles the input gracefully, returning an appropriate error or failure response">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Set_Focus_Empty_Client" method="Set_Focus">
             <params>
@@ -514,7 +508,7 @@
     </testCase>
 
     <!-- Test case 23 -->
-    <testCase testCaseId="RWM_23" testCaseName="RWM_SetVisible_Valid_Client_True" desc="Test the setVisible method by passing a valid client and setting visible to true. Ensure the application becomes visible successfully">
+    <testCase testCaseId="RWM_23" testCaseName="RDKWindowManager_SetVisible_Valid_Client_True" desc="Test the setVisible method by passing a valid client and setting visible to true. Ensure the application becomes visible successfully">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -531,7 +525,7 @@
     </testCase>
 
     <!-- Test case 24 -->
-    <testCase testCaseId="RWM_24" testCaseName="RWM_SetVisible_Valid_Client_False" desc="Test the setVisible method by passing a valid client and setting visible to false. Ensure the application becomes hidden successfully">
+    <testCase testCaseId="RWM_24" testCaseName="RDKWindowManager_SetVisible_Valid_Client_False" desc="Test the setVisible method by passing a valid client and setting visible to false. Ensure the application becomes hidden successfully">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -548,7 +542,7 @@
     </testCase>
 
     <!-- Test case 25 -->
-    <testCase testCaseId="RWM_25" testCaseName="RWM_SetVisible_Invalid_Client" desc="Test the setVisible method by passing an invalid client and setting visible to true. Ensure the method handles the invalid client gracefully and returns an appropriate error">
+    <testCase testCaseId="RWM_25" testCaseName="RDKWindowManager_SetVisible_Invalid_Client" desc="Test the setVisible method by passing an invalid client and setting visible to true. Ensure the method handles the invalid client gracefully and returns an appropriate error">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Set_Visible_Invalid_Client" method="Set_Visible">
             <params>
@@ -560,7 +554,7 @@
     </testCase>
 
     <!-- Test case 26 -->
-    <testCase testCaseId="RWM_26" testCaseName="RWM_RenderReady_Valid_ClientId " desc="Call the renderReady method with a valid clientId of an application that has rendered its first frame. Ensure the method returns true indicating the application is ready">
+    <testCase testCaseId="RWM_26" testCaseName="RDKWindowManager_RenderReady_Valid_ClientId" desc="Call the renderReady method with a valid clientId of an application that has rendered its first frame. Ensure the method returns true indicating the application is ready">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -576,7 +570,7 @@
     </testCase>
 
     <!-- Test case 27 -->
-    <testCase testCaseId="RWM_27" testCaseName="RWM_Check_RenderReady_Invalid_ClientId" desc="Call the renderReady method with an invalid or non-existent clientId. Ensure the method returns false or an appropriate error response indicating the application is not ready">
+    <testCase testCaseId="RWM_27" testCaseName="RDKWindowManager_RenderReady_Invalid_ClientId" desc="Call the renderReady method with an invalid or non-existent clientId. Ensure the method returns false or an appropriate error response indicating the application is not ready">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Render_Ready_Invalid_ClientId" method="Render_Ready">
             <params>
@@ -587,7 +581,7 @@
     </testCase>
 
     <!-- Test case 28 -->
-    <testCase testCaseId="RWM_28" testCaseName="RWM_Check_RenderReady_Empty_ClientId" desc="Call the renderReady method with a null or empty string as the clientId. Ensure the method handles the input gracefully and returns an error or false indicating invalid input">
+    <testCase testCaseId="RWM_28" testCaseName="RDKWindowManager_RenderReady_Empty_ClientId" desc="Call the renderReady method with a null or empty string as the clientId. Ensure the method handles the input gracefully and returns an error or false indicating invalid input">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="RenderReady_Empty_ClientId" method="Render_Ready">
             <params>
@@ -598,7 +592,7 @@
     </testCase>
 
     <!-- Test case 29 -->
-    <testCase testCaseId="RWM_29" testCaseName="RWM_EnableDisplayRender_Valid_ClientId_Enable_True" desc="Call the enableDisplayRender method with a valid clientId and set enable to true. Ensure the display rendering is successfully enabled for the specified application instance">
+    <testCase testCaseId="RWM_29" testCaseName="RDKWindowManager_EnableDisplayRender_Valid_ClientId_Enable_True" desc="Call the enableDisplayRender method with a valid clientId and set enable to true. Ensure the display rendering is successfully enabled for the specified application instance">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -615,7 +609,7 @@
     </testCase>
 
     <!-- Test case 30 -->
-    <testCase testCaseId="RWM_30" testCaseName="RWM_Check_EnableDisplayRender_Valid_ClientId_Enable_False" desc="Call the enableDisplayRender method with a valid clientId and set enable to false. Ensure the display rendering is successfully disabled for the specified application instance">
+    <testCase testCaseId="RWM_30" testCaseName="RDKWindowManager_EnableDisplayRender_Valid_ClientId_Enable_False" desc="Call the enableDisplayRender method with a valid clientId and set enable to false. Ensure the display rendering is successfully disabled for the specified application instance">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -632,7 +626,7 @@
     </testCase>
 
     <!-- Test case 31 -->
-    <testCase testCaseId="RWM_31" testCaseName="RWM_EnableDisplayRender_Invalid_ClientId" desc="Call the enableDisplayRender method with an invalid or non-existent clientId and set enable to true. Ensure the method returns an appropriate error or failure response">
+    <testCase testCaseId="RWM_31" testCaseName="RDKWindowManager_EnableDisplayRender_Invalid_ClientId" desc="Call the enableDisplayRender method with an invalid or non-existent clientId and set enable to true. Ensure the method returns an appropriate error or failure response">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Enable_Display_Render_Invalid_ClientId" method="Enable_Display_Render">
             <params>
@@ -644,7 +638,7 @@
     </testCase>
 
     <!-- Test case 32 -->
-    <testCase testCaseId="RWM_32" testCaseName="RWM_Check_SetZOrder_Valid_ClientId_ZOrder" desc="Test the setZOrder method by providing a valid clientId and a valid zOrder value. Ensure the method sets the z-order successfully without errors">
+    <testCase testCaseId="RWM_32" testCaseName="RDKWindowManager_SetZOrder_Valid_ClientId_ZOrder" desc="Test the setZOrder method by providing a valid clientId and a valid zOrder value. Ensure the method sets the z-order successfully without errors">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -661,7 +655,7 @@
     </testCase>
 
     <!-- Test case 33 -->
-    <testCase testCaseId="RWM_33" testCaseName="RWM_SetZOrder_Invalid_ClientId" desc="Test the setZOrder method by providing an invalid clientId and a valid zOrder value. Ensure the method returns an appropriate error or failure response">
+    <testCase testCaseId="RWM_33" testCaseName="RDKWindowManager_SetZOrder_Invalid_ClientId" desc="Test the setZOrder method by providing an invalid clientId and a valid zOrder value. Ensure the method returns an appropriate error or failure response">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Set_Z_Order_Invalid_ClientId" method="Set_Z_Order">
             <params>
@@ -673,7 +667,7 @@
     </testCase>
 
     <!-- Test case 34 -->
-    <testCase testCaseId="RWM_34" testCaseName="RWM_SetZOrder_ValidClientId_InvalidZOrder" desc="Test the setZOrder method by providing a valid clientId and an invalid zOrder value. Ensure the method returns an appropriate error or failure response">
+    <testCase testCaseId="RWM_34" testCaseName="RDKWindowManager_SetZOrder_ValidClientId_InvalidZOrder" desc="Test the setZOrder method by providing a valid clientId and an invalid zOrder value. Ensure the method returns an appropriate error or failure response">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -690,7 +684,7 @@
     </testCase>
 
     <!-- Test case 35 -->
-    <testCase testCaseId="RWM_35" testCaseName="RWM_Check_GetZOrder_Valid_ClientId" desc="Pass a valid clientId to the getZOrder method and ensure it returns the correct z-order value for the specified application">
+    <testCase testCaseId="RWM_35" testCaseName="RDKWindowManager_GetZOrder_Valid_ClientId" desc="Pass a valid clientId to the getZOrder method and ensure it returns the correct z-order value for the specified application">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Get_AppInstance_Id" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
             <resultGeneration useMethodTag="appmanager_get_app_instance_id">
@@ -701,12 +695,12 @@
             <params>
                 <param tag="clientId" usePreviousResult="true" Id="1" useMethodTag="appmanager_get_previous_appinstance_id"/>
             </params>
-            <resultGeneration useMethodTag="rwm_null_result_validation"/>
+            <resultGeneration useMethodTag="rwm_get_zorder"/>
         </testStep>
     </testCase>
 
     <!-- Test case 36 -->
-    <testCase testCaseId="RWM_36" testCaseName="RWM_Check_GetZOrder_Invalid_ClientId" desc="Pass an invalid or non-existent clientId to the getZOrder method and ensure it returns an appropriate error or null response">
+    <testCase testCaseId="RWM_36" testCaseName="RDKWindowManager_GetZOrder_Invalid_ClientId" desc="Pass an invalid or non-existent clientId to the getZOrder method and ensure it returns an appropriate error or null response">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_GetZOrder_Invalid_ClientId" method="Get_Z_Order">
             <params>
@@ -717,7 +711,7 @@
     </testCase>
 
     <!-- Test case 37 -->
-    <testCase testCaseId="RWM_37" testCaseName="RWM_GetZOrder_Empty_ClientId" desc="Verify getZOrder with a null or empty clientId">
+    <testCase testCaseId="RWM_37" testCaseName="RDKWindowManager_GetZOrder_Empty_ClientId" desc="Verify getZOrder with a null or empty clientId">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="GetZOrder_Empty_ClientId" method="Get_Z_Order">
             <params>
@@ -729,7 +723,7 @@
 
     <!-- RDKWindowManager L2 Testcases -->
     <!-- Test case L2_01 -->
-    <testCase testCaseId="RWM_L2_01" testCaseName="RWM_Check_On_User_Inactivity_Event" desc="Test the user inactivity reporting by enabling it, setting a short inactivity interval, and verifying that the OnUserInactivity event is triggered after the specified interval of user inactivity">
+    <testCase testCaseId="RWM_L2_01" testCaseName="RDKWindowManager_On_User_Inactivity_Event" desc="Test the user inactivity reporting by enabling it, setting a short inactivity interval, and verifying that the OnUserInactivity event is triggered after the specified interval of user inactivity">
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Reset_Enable_Inactivity_Reporting">
@@ -768,7 +762,7 @@
     </testCase>
 
     <!-- Test case L2_02 -->
-    <testCase testCaseId="RWM_L2_02" testCaseName="RWM_Check_User_Active" desc="Check device returns to active mode after user input via generateKey when it was previously inactive">
+    <testCase testCaseId="RWM_L2_02" testCaseName="RDKWindowManager_User_Active" desc="Check device returns to active mode after user input via generateKey when it was previously inactive">
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Reset_Enable_Inactivity_Reporting">
@@ -800,7 +794,7 @@
         </testStep>
         <testStep testStepId="4" name="Generate_Key_Valid_Events" method="Generate_Key">
             <params>
-                <param tag="clientId" usePreviousResult="true" Id="4" useMethodTag="appmanager_get_previous_appinstance_id"/>
+                <param tag="clientId" usePreviousResult="true" Id="3" useMethodTag="appmanager_get_previous_appinstance_id"/>
                 <param tag="keyCode" value="13"/>
                 <param tag="modifiers" value="shift"/>
                 <param tag="delay" value="3"/>
@@ -822,7 +816,7 @@
     </testCase>
 
     <!-- Test case l2_03 -->
-    <testCase testCaseId="RWM_L2_03" testCaseName="RWM_Reset_Inactivity_Interval" desc="Test the resetInactivityTime method to ensure it resets the inactivity timer correctly">
+    <testCase testCaseId="RWM_L2_03" testCaseName="RDKWindowManager_Reset_Inactivity_Interval" desc="Test the resetInactivityTime method to ensure it resets the inactivity timer correctly">
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Reset_Enable_Inactivity_Reporting">
@@ -867,7 +861,7 @@
     </testCase>
 
     <!-- Test case L2_04 -->
-    <testCase testCaseId="RWM_L2_04" testCaseName="RWM_Check_On_User_Inactivity_Event_Disabled_Reporting" desc="Checks whether the user inactivity reporting event is triggered when inactivity reporting is disabled">
+    <testCase testCaseId="RWM_L2_04" testCaseName="RDKWindowManager_On_User_Inactivity_Event_Disabled_Reporting" desc="Checks whether the user inactivity reporting event is triggered when inactivity reporting is disabled">
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Disable_Inactivity_Reporting">
@@ -887,10 +881,44 @@
             <resultGeneration useMethodTag="rwm_null_result_validation"/>
         </testStep>
         <testStep testStepId="2" name="Check_On_UserInactivity_Event_NoEvent" event="Event_On_User_Inactivity" action="eventListener" delay="80">
-            <resultGeneration useMethodTag="rwm_check_no_userinactivity_event" arguments="check_empty_event"/>
+            <resultGeneration useMethodTag="rwm_check_on_userinactivity_event" arguments="check_empty_event"/>
         </testStep>
     </testCase>
-    
+
+    <!-- Test case L2_05 -->
+    <testCase testCaseId="RWM_L2_05" testCaseName="RDKWindowManager_On_Screenshot_Complete_Event" desc="Checks whether the screenshot complete event is triggered when a screenshot is captured">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Capture_Screenshot" method="Get_Screenshot">
+            <resultGeneration useMethodTag="rwm_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="Check_On_Screenshot_Complete_Event" event="Event_On_Screenshot_Complete" action="eventListener" delay="120">
+            <resultGeneration useMethodTag="rwm_check_on_screenshot_complete_event"/>
+        </testStep>
+    </testCase>
+
+    <!-- Test case L2_06 -->
+    <testCase testCaseId="RWM_L2_06" testCaseName="RDKWindowManager_Start_Stop_VNC_Server" desc="Checks whether the VNC server starts and stops correctly">
+        <testCaseInfo testCaseType="direct"/>
+        <testStep testStepId="1" name="Start_VNC_Server" method="Start_VNC_Server">
+            <resultGeneration useMethodTag="rwm_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="2" name="VNC_Server_Start_Log_Validation" action="externalFnCall" delay="3">
+            <resultGeneration useMethodTag="vnc_server_log_validation" expectedValues="VNC server started successfully"/>
+        </testStep>
+        <testStep testStepId="3" name="Check_VNC_Service_Availability" action="externalFnCall">
+            <resultGeneration useMethodTag="vnc_server_availability_check" arguments="5900"/>
+        </testStep>
+        <testStep testStepId="4" name="Stop_VNC_Server" method="Stop_VNC_Server">
+            <resultGeneration useMethodTag="rwm_null_result_validation"/>
+        </testStep>
+        <testStep testStepId="5" name="VNC_Server_Stop_Log_Validation" action="externalFnCall" delay="3">
+            <resultGeneration useMethodTag="vnc_server_log_validation" expectedValues="VNC server stopped successfully"/>
+        </testStep>
+        <testStep testStepId="6" name="Check_VNC_Service_Unavailability" action="externalFnCall">
+            <resultGeneration useMethodTag="vnc_server_availability_check" arguments="5900,unavailability"/>
+        </testStep>
+    </testCase>
+
     <pluginPostRequisite>
         <!-- PluginPostRequisite 1 -->
         <postrequisite requisiteId="1" requisiteName="Uninstall_Package">
@@ -900,23 +928,23 @@
                 </resultGeneration>
             </testStep>
             <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" pluginName="AppManager" delay="3">
-                <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+                <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                 <params>
                     <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </params>
                 <resultGeneration useMethodTag="appmanager_null_result_validation"/>
             </testStep>
-            <testStep testStepId="3" name="Check_Package_Info" method="List_Package_Info" pluginName="PackageManager" saveResult="true">
-                <resultGeneration useMethodTag="packagemanager_list_packages">
+            <testStep testStepId="3" name="Check_Package_Info" method="List_Package_Info" pluginName="AppPackageManager" saveResult="true">
+                <resultGeneration useMethodTag="app_packagemanager_list_packages">
                     <arguments value="exceptional_cases" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </resultGeneration>
             </testStep>
-            <testStep testStepId="4" name="Uninstall_Package" method="Uninstall_Package" pluginName="PackageManager" delay="3">
-                <conditionalExecution enable="true" Id="3" useMethodTag="packagemanager_check_app_status"/>
+            <testStep testStepId="4" name="Uninstall_Package" method="Uninstall_Package" pluginName="AppPackageManager" delay="3">
+                <conditionalExecution enable="true" Id="3" useMethodTag="app_packagemanager_check_app_status"/>
                 <params>
                     <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </params>
-                <resultGeneration useMethodTag="packagemanager_null_result_validation" arguments="empty_result_validation"/>
+                <resultGeneration useMethodTag="app_packagemanager_null_result_validation" arguments="empty_result_validation"/>
             </testStep>
         </postrequisite>
     </pluginPostRequisite>

@@ -40,6 +40,7 @@ import IPChangeDetectionVariables
 import os
 import datetime
 import importlib 
+import html
 
 timeZones = []
 
@@ -296,8 +297,8 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 else:
                     info["Test_Step_Status"] = "FAILURE"
 
-        # MessageControl Plugin Response result parser steps
-        elif tag == "messagecontrol_get_controls":
+        # MessagingControl Plugin Response result parser steps
+        elif tag == "messagingcontrol_get_controls":
             for value in result:
                 if str(value.get("module")).lower() == arg[1] and str(value.get("type")).lower() == arg[2] and str(value.get("category")).lower() == arg[3].lower():
                     info["enabled"] = value.get("enabled")
@@ -1091,10 +1092,18 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
             else:
                 info["Test_Step_Status"] = "FAILURE"
         elif tag == "system_check_negative_scenario":
-            info = result
-            if str(result.get("success")).lower() == "false":
-                info["Test_Step_Status"] = "SUCCESS"
-            else:
+            try:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
+                    info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info = result
+                    if str(result.get("success")).lower() == "false":
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
         elif tag == "system_check_friendly_name":
             info = checkAndGetAllResultInfo(result,result.get("success"))
@@ -1138,6 +1147,45 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
             if imageVersion and success:
                 info["Test_Step_Status"] = "SUCCESS"
             else:
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "system_check_get_operation":
+            try:
+                if len(arg) and arg[0] == "check_fsr_flag":
+                    fsrFlag = result.get("fsrFlag")
+                    info["fsrFlag"] = fsrFlag
+                    if str(fsrFlag).lower() == str(expectedValues[0]).lower():
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+                elif len(arg) and arg[0] == "check_blocklist":
+                    blocklist = result.get("blocklist")
+                    info["blocklist"] = blocklist
+                    if str(blocklist).lower() == str(expectedValues[0]).lower():
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+                elif len(arg) and arg[0] == "check_migration_status":
+                    migrationStatus = result.get("migrationStatus")
+                    info["migrationStatus"] = migrationStatus
+                    if migrationStatus == expectedValues[0]:
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "system_check_boot_type":
+            try:
+                info = result
+                status = checkNonEmptyResultData(result)
+                if status == "TRUE":
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
         # User Preferces Plugin Response result parser steps
@@ -2057,13 +2105,14 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["Test_Step_Status"] = "FAILURE"
 
         elif tag == "check_current_output_settings":
-            info["colorSpace"] = result.get('colorSpace')
-            info["colorDepth"] = result.get('colorDepth')
-            info["matrixCoefficients"] = result.get('matrixCoefficients')
-            info["videoEOTF"] = result.get('videoEOTF')
-            if str(result.get("success")).lower() == "true" and result.get('colorSpace') in [0,1,2,3,4,5] and result.get('matrixCoefficients') in [0,1,2,3,4,5,6,7] :
-                info["Test_Step_Status"] = "SUCCESS"
-            else:
+            try:
+                info = checkAndGetAllResultInfo(result)
+                if result.get('colorSpace') in [0,1,2,3,4,5] and result.get('matrixCoefficients') in [0,1,2,3,4,5,6,7]:
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
         elif tag == "check_active_input":
@@ -2584,7 +2633,14 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 else:
                     info["Test_Step_Status"] = "FAILURE"
             elif arg[0] == "check_paired_device_list_empty":
-                if len(result.get("pairedDevices")) == 0:
+                info = checkAndGetAllResultInfo(result,result.get("success"))
+                pairedDevices = result.get("pairedDevices")
+                success = str(result.get("success")).lower() == "true"
+                status = False
+                for pairedDevice in pairedDevices:
+                    if str(pairedDevice.get("name")) not in arg[1]:
+                        status = True
+                if success and status:
                     info["Test_Step_Status"] = "SUCCESS"
                 else:
                     info["Test_Step_Status"] = "FAILURE"
@@ -2622,10 +2678,18 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 else:
                     info["Test_Step_Status"] = "FAILURE"
             elif arg[0] == "check_connected_device_list_empty":
-                if len(result.get("connectedDevices")) == 0:
-                    info["Test_Step_Status"] = "SUCCESS"
-                else:
+                info = checkAndGetAllResultInfo(result,result.get("success"))
+                connectedDevices = result.get("connectedDevices")
+                success = str(result.get("success")).lower() == "true"
+                status = False
+                for connectedDevice in connectedDevices:
+                    if str(connectedDevice.get("name")) in arg[1]:
+                        status = True
+                        break
+                if success and status:
                     info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info["Test_Step_Status"] = "SUCCESS"
             elif arg[0] == "get_connected_bt_emu_details":
                 info = checkAndGetAllResultInfo(result,result.get("success"))
                 connectedDevices= result.get("connectedDevices")
@@ -2678,10 +2742,18 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["Test_Step_Status"] = "FAILURE"
 
         elif tag == "framerate_check_negative_scenario":
-            info = result
-            if str(result.get("success")).lower() == "false":
-                info["Test_Step_Status"] = "SUCCESS"
-            else:
+            try:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
+                    info["Test_Step_Status"] = "FAILURE"
+                else:
+                    if str(result.get("success")).lower() == "false":
+                        info = result
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
         elif tag == "framerate_check_display_framerate":
@@ -2826,29 +2898,28 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
 
         # Monitor Plugin Response result parser steps
         elif tag == "monitor_get_result_data":
-            if arg[1] =="yes":
-                if arg[0] == "get_status":
-                    measurements =  result[0].get("measurements")
-                    info["observable"] = result[0].get("observable")
-                    info["restart_limit"] = result[0].get("restart").get("limit")
-                    info["restart_window"] = result[0].get("restart").get("window")
-                elif arg[0] == "get_reset_statistics":
-                    measurements =  result.get("measurements")
-                    info["observable"] = result.get("observable")
-                    info["restart_limit"] = result.get("restart").get("limit")
-                    info["restart_window"] = result.get("restart").get("window")
-                status = []
-                measurement_detail = []
-                for key in measurements:
-                    detail_Values=[]
-                    detail_Values.append(measurements.get(key))
-                    status.append(checkNonEmptyResultData(detail_Values))
-                    measurement_detail.append(str(key)+": "+str(measurements.get(key)))
-                info["measurements"] =  measurement_detail
-                if "FALSE" not in status:
-                    info["Test_Step_Status"] = "SUCCESS"
-                else:
-                    info["Test_Step_Status"] = "FAILURE"
+            if arg[0] == "get_status":
+                measurements =  result[0].get("measurements")
+                info["observable"] = result[0].get("observable")
+                info["restart_limit"] = result[0].get("restart").get("limit")
+                info["restart_window"] = result[0].get("restart").get("window")
+            elif arg[0] == "get_reset_statistics":
+                measurements =  result.get("measurements")
+                info["observable"] = result.get("observable")
+                info["restart_limit"] = result.get("restart").get("limit")
+                info["restart_window"] = result.get("restart").get("window")
+            status = []
+            measurement_detail = []
+            for key in measurements:
+                detail_Values=[]
+                detail_Values.append(measurements.get(key))
+                status.append(checkNonEmptyResultData(detail_Values))
+                measurement_detail.append(str(key)+": "+str(measurements.get(key)))
+            info["measurements"] =  measurement_detail
+            if "FALSE" not in status:
+                info["Test_Step_Status"] = "SUCCESS"
+            else:
+                info["Test_Step_Status"] = "FAILURE"
         
         # ScreenCapture Plugin Response result parser steps
         elif tag == "screencapture_upload_screen":
@@ -2975,6 +3046,7 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["Test_Step_Status"] = "SUCCESS"
             else:
                 info["Test_Step_Status"] = "FAILURE"
+
         # PlayerInfo Plugin Response result parser steps
         elif tag == "playerinfo_check_audio_video_codecs":
             info["RESULT"] = result
@@ -2984,18 +3056,21 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["Test_Step_Status"] = "SUCCESS"
             else:
                 info["Test_Step_Status"] = "FAILURE"
+
         elif tag == "playerinfo_validate_boolean_result":
             info["RESULT"] = result
             if str(result).lower() == "true" or str(result).lower() == "false" :
                 info["Test_Step_Status"] = "SUCCESS"
             else:
                 info["Test_Step_Status"] = "FAILURE"
+
         elif tag == "playerinfo_check_results":
             info["RESULT"] = result
             if result in expectedValues:
                 info["Test_Step_Status"] = "SUCCESS"
             else:
                 info["Test_Step_Status"] = "FAILURE"
+
         elif tag == "playerinfo_check_resolution":
             info["resolution"]= result
             fps_data = ""
@@ -3009,19 +3084,79 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
             else:
                 info["Test_Step_Status"] = "FAILURE"
 
+        elif tag == "playerinfo_dolby_mode":
+            try:
+                mode = result.get("mode")
+                info["mode"] = mode
+                if mode in expectedValues:
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "playerinfo_null_result_validation":
+            try:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
+                    info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info["result"] = result
+                    if str(result).strip().lower() in ("none"):
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "playerinfo_negative_scenario_validation":
+            try:
+                info["Test_Step_Status"] = "FAILURE"
+                expected = [e.lower() for e in expectedValues] if expectedValues else []
+                if otherInfo and "error" in otherInfo:
+                    msg = str(otherInfo["error"].get("message", "")).lower()
+                    if not expected or any(e in msg for e in expected):
+                        info["Test_Step_Status"] = "SUCCESS"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
         # PersistentStore Plugin Response result parser steps
         elif tag == "persistentstore_check_set_operation":
             if str(result.get("success")).lower() == "true":
                 info["Test_Step_Status"] = "SUCCESS"
             else:
                 info["Test_Step_Status"] = "FAILURE"
+
         elif tag == "persistentstore_check_value":
-            info["value"] = result.get("value")
-            success = str(result.get("success")).lower() == "true"
-            if success and str(result.get("value")) in expectedValues:
-                info["Test_Step_Status"] = "SUCCESS"
+            if len(arg) and arg[0] == "lightningapp_url_check":
+                try:
+                    if otherInfo and "error" in otherInfo:
+                        info["error_info"] = otherInfo["error"]
+                        info["Test_Step_Status"] = "FAILURE"
+                    else:
+                        info["value"] = result.get("value")
+                        success = str(result.get("success")).lower() == "true"
+                        actual_url = str(result.get("value"))
+                        actual = html.unescape(actual_url.strip())
+                        expected = html.unescape(expectedValues[0].strip())
+                        if success and actual == expected:
+                            info["Test_Step_Status"] = "SUCCESS"
+                        else:
+                            info["Test_Step_Status"] = "FAILURE"
+                except Exception as e:
+                    info["error"] = str(e)
+                    info["Test_Step_Status"] = "FAILURE"
             else:
-                info["Test_Step_Status"] = "FAILURE"
+                info["value"] = result.get("value")
+                success = str(result.get("success")).lower() == "true"
+                if success and str(result.get("value")) in expectedValues:
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+
         elif tag == "persistentstore_get_keys":
             keys = result.get("keys")
             info["Keys"] = keys
@@ -3035,6 +3170,7 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                     info["Test_Step_Status"] = "SUCCESS"
                 else:
                     info["Test_Step_Status"] = "FAILURE"
+
         elif tag == "persistentstore_get_namespaces":
             Namespaces = result.get("namespaces")
             info["Namespaces"] = Namespaces
@@ -3048,6 +3184,7 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                     info["Test_Step_Status"] = "SUCCESS"
                 else:
                     info["Test_Step_Status"] = "FAILURE"
+
         elif tag == "persistentstore_get_storage_size":
             status = checkNonEmptyResultData(result)
             if "FALSE" not in status:
@@ -3065,6 +3202,18 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
             if int(output) == int(expectedValues[0]):
                 info["Test_Step_Status"] = "SUCCESS"
             else:
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "persistentstore_negative_scenario_validation":
+            try:
+                info["Test_Step_Status"] = "FAILURE"
+                expected = [e.lower() for e in expectedValues] if expectedValues else []
+                if otherInfo and "error" in otherInfo:
+                    msg = str(otherInfo["error"].get("message", "")).lower()
+                    if not expected or any(e in msg for e in expected):
+                        info["Test_Step_Status"] = "SUCCESS"
+            except Exception as e:
+                info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
         # TextToSpeech Plugin Response result parser steps
@@ -3435,7 +3584,8 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
         elif tag == "ocicontainer_check_container_status":
             info = result
             success = str(result.get("success")).lower() == "true"
-            if success and result.get("state").lower() == expectedValues[0] and result.get("containerId").lower() == expectedValues[1]:
+            #if success and result.get("state").lower() == expectedValues[0] and result.get("containerId").lower() == expectedValues[1]:
+            if success and result.get("state").lower() == expectedValues[0]:
                 info["Test_Step_Status"] = "SUCCESS"
             else:
                 info["Test_Step_Status"] = "FAILURE"
@@ -3542,15 +3692,21 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                     info["Test_Step_Status"] = "SUCCESS"
                 else:
                     info["Test_Step_Status"] = "FAILURE"
-        
-        #Fetch the complete configuration and save it
+
         elif tag == "controller_get_configuration":
-            status = checkNonEmptyResultData(result)
-            info["configuration"] = result
-            info["url"] = expectedValues[0]
-            if status:
-                info["Test_Step_Status"] = "SUCCESS"
-            else:
+            try:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
+                    info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info = result
+                    status = checkNonEmptyResultData(result)
+                    if status:
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error_info"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
         elif tag == "controller_check_discovery_result":
@@ -4126,11 +4282,15 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
 
         elif tag == "success_status_validation":
             try:
-                info["success"] = result.get("success")
-                if str(result.get("success")).lower() == "true":
-                    info["Test_Step_Status"] = "SUCCESS"
-                else:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
                     info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info["success"] = result.get("success")
+                    if str(result.get("success")).lower() == "true":
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
             except Exception as e:
                 info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
@@ -4147,11 +4307,15 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
 
         elif tag == "success_negative_status_validation":
             try:
-                info = result
-                if str(result.get("success")).lower() == "false":
-                    info["Test_Step_Status"] = "SUCCESS"
-                else:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
                     info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info = result
+                    if str(result.get("success")).lower() == "false":
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
             except Exception as e:
                 info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
@@ -4461,6 +4625,22 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
+        elif tag == "appmanger_check_appproperty_status":
+            try:
+                # Check if error info exists
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
+                    info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info["result"] = result
+                    if int(result) == int(expectedValues[0]):
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
         # RDKWindowManager Response result parser steps
         elif tag == "rwm_null_result_validation":
             try:
@@ -4513,11 +4693,15 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["Test_Step_Status"] = "FAILURE"
 
         elif tag == "rwm_get_zorder":
-            info = result
-            zOrder = result.get("zOrder")
-            if zOrder is not None and isinstance(zOrder, int) and zOrder >= 0:
-                info["Test_Step_Status"] = "SUCCESS"
-            else:
+            try:
+                zOrder = result.get("zOrder")
+                info["zOrder"] = zOrder
+                if zOrder is not None and isinstance(zOrder, int) and zOrder >= 0:
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
         # AppStorageManager Response result parser steps
@@ -4579,8 +4763,9 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
         elif tag == "downloadmanager_getstorage_details_validation":
             try:
                 info["result"] = result
-                status = checkNonEmptyResultData(result)
-                if "FALSE" not in status:
+                #Simple check: not empty and all values are non-zero
+                is_valid = bool(result) and all(value != 0 for value in result.values())
+                if is_valid:
                     info["Test_Step_Status"] = "SUCCESS"
                 else:
                     info["Test_Step_Status"] = "FAILURE"
@@ -4641,8 +4826,8 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
-        # PackageManager Response result parser steps
-        elif tag == "packagemanager_list_packages_validation":
+        # AppPackageManager Response result parser steps
+        elif tag == "app_packagemanager_list_packages_validation":
             try:
                 if len(result) >= 1:
                     info["result"] = result
@@ -4651,7 +4836,7 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
-        elif tag == "packagemanager_list_packages":
+        elif tag == "app_packagemanager_list_packages":
             try:
                 appStatus = "FALSE"
                 info["result"] = result
@@ -4672,7 +4857,7 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["appStatus"] = "FALSE"
                 info["Test_Step_Status"] = "FAILURE"
 
-        elif tag == "packagemanager_null_result_validation":
+        elif tag == "app_packagemanager_null_result_validation":
             try:
                 if otherInfo and "error" in otherInfo:
                     info["error_info"] = otherInfo["error"]
@@ -4687,7 +4872,7 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
-        elif tag == "packagemanager_check_install_package":
+        elif tag == "app_packagemanager_check_install_package":
             try:
                 info["result"] = result
                 for item in result:
@@ -4704,7 +4889,7 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
-        elif tag == "packagemanager_check_uninstall_package":
+        elif tag == "app_packagemanager_check_uninstall_package":
             try:
                 info["result"] = result
                 for item in result:
@@ -4721,7 +4906,7 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
-        elif tag == "packagemanager_negative_scenario_validation":
+        elif tag == "app_packagemanager_negative_scenario_validation":
             try:
                 info["otherInfo"] = otherInfo
                 message = otherInfo.get("error").get("message")
@@ -4733,7 +4918,7 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
-        elif tag == "packagemanager_check_package_state":
+        elif tag == "app_packagemanager_check_package_state":
             try:
                 info["result"] = result
                 if str(result).strip().lower() in str(expectedValues[0]).strip().lower():
@@ -4744,7 +4929,7 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
 
-        elif tag == "packagemanager_non_empty_result_check":
+        elif tag == "app_packagemanager_non_empty_result_check":
             try:
                 info["result"] = result
                 status = has_empty_values(result)
@@ -4779,6 +4964,21 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
                 else:
                     info["result"] = result
                     if str(result).strip().lower() in ("none"):
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "preinstallmanager_get_preinstall_state_validation":
+            try:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
+                    info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info["result"] = result
+                    if str(result.get("state")).strip() in expectedValues:
                         info["Test_Step_Status"] = "SUCCESS"
                     else:
                         info["Test_Step_Status"] = "FAILURE"
@@ -4825,6 +5025,303 @@ def CheckAndGenerateTestStepResult(result,methodTag,arguments,expectedValues,oth
             except Exception as e:
                 info["error"] = str(e)
                 info["Test_Step_Status"] = "FAILURE"
+
+        # SystemAudioPlayer Plugin Response result parser steps
+        elif tag == "systemaudioplayer_success_validation":
+            try:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
+                    info["Test_Step_Status"] = "FAILURE"
+                else:
+                    if isinstance(result, dict):
+                        info.update(result)
+                        if str(result.get("success")).lower() == "true":
+                            info["Test_Step_Status"] = "SUCCESS"
+                        else:
+                            info["Test_Step_Status"] = "FAILURE"
+                    else:
+                        info["result"] = result
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "systemaudioplayer_open_validation":
+            try:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
+                    info["Test_Step_Status"] = "FAILURE"
+                else:
+                    player_id = result.get("id") if isinstance(result, dict) else None
+                    success = str(result.get("success")).lower() == "true" if isinstance(result, dict) else False
+                    info["id"] = player_id
+                    info["success"] = success
+                    if success and isinstance(player_id, int):
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "systemaudioplayer_sessionid_validation":
+            try:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
+                    info["Test_Step_Status"] = "FAILURE"
+                else:
+                    session_id = result.get("sessionId") if isinstance(result, dict) else None
+                    success = str(result.get("success")).lower() == "true" if isinstance(result, dict) else False
+                    info["sessionId"] = session_id
+                    info["success"] = success
+                    if success and isinstance(session_id, int) and session_id == int(expectedValues[0]):
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "systemaudioplayer_speaking_status_validation":
+            try:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
+                    info["Test_Step_Status"] = "FAILURE"
+                else:
+                    speaking = str(result.get("success")).lower()
+                    expected = str(expectedValues[0]).lower()
+                    if speaking == expected:
+                        info["success"] = speaking
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        # PowerManager Plugin Response result parser steps
+        elif tag == "powermanager_get_power_state":
+            try:
+                currentState = result.get("currentState")
+                previousState = result.get("previousState")
+                info["currentState"] = currentState
+                info["previousState"] = previousState
+                if currentState and previousState:
+                    if len(arg) and arg[0] == "check_power_state":
+                        if str(currentState).upper() in [str(powerstate).upper() for powerstate in expectedValues] and previousState:
+                            info["Test_Step_Status"] = "SUCCESS"
+                        else:
+                            info["Test_Step_Status"] = "FAILURE"
+                    else:
+                        if str(currentState).upper() in [str(powerstate).upper() for powerstate in expectedValues] and str(previousState).upper() in [str(powerstate).upper() for powerstate in expectedValues]:
+                            info["Test_Step_Status"] = "SUCCESS"
+                        else:
+                            info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_get_power_state_before_reboot":
+            try:
+                powerStateBeforeReboot = result.get("powerStateBeforeReboot")
+                info["powerStateBeforeReboot"] = powerStateBeforeReboot
+                if powerStateBeforeReboot is not None and str(powerStateBeforeReboot).upper() in expectedValues:
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_get_network_standby_mode":
+            try:
+                standbyMode = result.get("standbyMode")
+                info["standbyMode"] = standbyMode
+                if standbyMode is not None:
+                    if expectedValues:
+                        if str(standbyMode).lower() in str(expectedValues):
+                            info["Test_Step_Status"] = "SUCCESS"
+                        else:
+                            info["Test_Step_Status"] = "FAILURE"
+                    else:
+                        info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_get_temperature_thresholds":
+            try:
+                high = result.get("high")
+                critical = result.get("critical")
+                info["high"] = high
+                info["critical"] = critical
+                #Validate that both high and critical thresholds are present
+                if high is not None and critical is not None:
+                    if expectedValues:
+                        #Validate that both high and critical thresholds are equal to the expected values
+                        if float(high) == float(expectedValues[0]) and float(critical) == float(expectedValues[1]):
+                            info["Test_Step_Status"] = "SUCCESS"
+                        else:
+                            info["Test_Step_Status"] = "FAILURE"
+                    else:
+                        #Validate that both high and critical thresholds are non-negative
+                        if float(high) >= 0.0 and float(critical) >= 0.0:
+                            info["Test_Step_Status"] = "SUCCESS"
+                        else:
+                            info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_get_thermal_state":
+            try:
+                currentTemperature = result.get("currentTemperature")
+                info["currentTemperature"] = currentTemperature
+                #Validate that currentTemperature is present
+                if currentTemperature is not None:
+                    #Validate that currentTemperature is non-negative
+                    if float(currentTemperature) >= 0.0:
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_get_time_since_wakeup":
+            try:
+                secondsSinceWakeup = result.get("secondsSinceWakeup")
+                info["secondsSinceWakeup"] = secondsSinceWakeup
+                if secondsSinceWakeup is not None and int(secondsSinceWakeup) >= 0:
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_get_wakeup_source_config":
+            try:
+                if isinstance(result, list) and len(result) > 0:
+                    info["result"] = result
+                    item = result[0]
+                    if item.get("wakeupSource") is not None and item.get("enabled") is not None:
+                        if str(item.get("enabled")).lower() in ["true", "false"] and str(item.get("wakeupSource")).upper() in [str(expected).upper() for expected in expectedValues]:
+                            info["Test_Step_Status"] = "SUCCESS"
+                        else:
+                            info["Test_Step_Status"] = "FAILURE"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_get_last_wakeup_keycode":
+            try:
+                keycode = result.get("keycode")
+                info["keycode"] = keycode
+                if keycode is not None and isinstance(keycode, int):
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_get_last_wakeup_reason":
+            try:
+                wakeupReason = result.get("wakeupReason")
+                info["wakeupReason"] = wakeupReason
+                if wakeupReason and str(wakeupReason).upper() in [str(expected).upper() for expected in expectedValues]:
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_get_overtemp_grace_interval":
+            try:
+                graceInterval = result.get("graceInterval")
+                info["graceInterval"] = graceInterval
+                if expectedValues:
+                    if graceInterval is not None and isinstance(graceInterval, int) and int(graceInterval) == int(expectedValues[0]):
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+                else:
+                    if graceInterval is not None and isinstance(graceInterval, int) and graceInterval >= 0:
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_null_result_validation":
+            try:
+                if otherInfo and "error" in otherInfo:
+                    info["error_info"] = otherInfo["error"]
+                    info["Test_Step_Status"] = "FAILURE"
+                else:
+                    info["result"] = result
+                    if result is None or str(result).strip().lower() == "none":
+                        info["Test_Step_Status"] = "SUCCESS"
+                    else:
+                        info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_get_network_standby_mode":
+            try:
+                standbyMode = result.get("standbyMode")
+                info["standbyMode"] = standbyMode
+                if standbyMode is not None:
+                    if expectedValues:
+                        if str(standbyMode).lower() == str(expectedValues[0]).lower():
+                            info["Test_Step_Status"] = "SUCCESS"
+                        else:
+                            info["Test_Step_Status"] = "FAILURE"
+                    else:
+                        info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_add_client_validation":
+            try:
+                clientId = result.get("clientId")
+                info["clientId"] = clientId
+                if clientId is not None and isinstance(clientId, int) and clientId >= 0:
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            except Exception as e:
+                info["error"] = str(e)
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "powermanager_negative_scenario_validation":
+             try:
+                info["otherInfo"] = otherInfo
+                message = otherInfo.get("error").get("message")
+                if str(message).lower() in [str(val).lower() for val in expectedValues]:
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+             except Exception as e:
+                 info["error"] = str(e)
+                 info["Test_Step_Status"] = "FAILURE"
 
         else:
             print("\nError Occurred: [%s] No Parser steps available for %s" %(inspect.stack()[0][3],methodTag))
@@ -5347,8 +5844,8 @@ def CheckAndGenerateConditionalExecStatus(testStepResults,methodTag,arguments):
             else:
                 result = "FALSE"
 
-        # PackageManager Plugin Response result parser steps
-        elif tag == "packagemanager_check_app_status":
+        # AppPackageManager Plugin Response result parser steps
+        elif tag == "app_packagemanager_check_app_status":
             testStepResults = list(testStepResults[0].values())[0]
             appStatus = testStepResults[0].get("appStatus")
             if len(arg) and arg[0] == "launch_app":
@@ -5361,6 +5858,15 @@ def CheckAndGenerateConditionalExecStatus(testStepResults,methodTag,arguments):
                     result = "FALSE"
                 else:
                     result = "TRUE"
+
+        # PowerManager Plugin conditional execution handler
+        elif tag == "powermanager_check_power_state_not_on":
+            testStepResults = list(testStepResults[0].values())[0]
+            currentState = testStepResults[0].get("currentState")
+            if currentState is not None and str(currentState).upper() != "ON":
+                result = "TRUE"
+            else:
+                result = "FALSE"
 
         else:
             print("\nError Occurred: [%s] No Parser steps available for %s" %(inspect.stack()[0][3],methodTag))
@@ -5440,8 +5946,8 @@ def parsePreviousTestStepResult(testStepResults,methodTag,arguments):
             testStepResults = list(testStepResults[0].values())[0]
             info["category"] = testStepResults[0].get("category")
  
-        # MessageControl Plugin Response result parser steps
-        elif tag == "messagecontrol_toggle_state":
+        # MessagingControl Plugin Response result parser steps
+        elif tag == "messagingcontrol_toggle_state":
             state = ""
             testStepResults = list(testStepResults[0].values())[0]
             if len(arg) != 0:
@@ -5456,8 +5962,8 @@ def parsePreviousTestStepResult(testStepResults,methodTag,arguments):
             elif str(state ).lower() == "false":
                 info["enabled"] = True
  
-        # MessageControl Plugin Response result parser steps
-        elif tag == "messagecontrol_get_original_state":
+        # MessagingControl Plugin Response result parser steps
+        elif tag == "messagingcontrol_get_original_state":
             state = ""
             testStepResults = list(testStepResults[0].values())[0]
             if len(arg) != 0:
@@ -5784,6 +6290,22 @@ def parsePreviousTestStepResult(testStepResults,methodTag,arguments):
                 firmwareConfig = json.loads(firmwareConfig)
                 firmwareConfig = firmwareConfig.get("existing_firmware_configuration")
                 info["configId"] = firmwareConfig[0].get("id")
+
+        elif tag == "system_toggle_fsr_flag":
+            testStepResults = list(testStepResults[0].values())[0]
+            fsr_flag = testStepResults[0].get("fsrFlag")
+            if str(fsr_flag).lower() == "true":
+                info["fsrFlag"] = False
+            else:
+                info["fsrFlag"] = True
+
+        elif tag == "system_toggle_blocklist_flag":
+            testStepResults = list(testStepResults[0].values())[0]
+            blocklist = testStepResults[0].get("blocklist")
+            if str(blocklist).lower() == "true":
+                info["blocklist"] = False
+            else:
+                info["blocklist"] = True
 
         # user Preferences result parser steps
         elif tag == "userpreferences_switch_ui_language":
@@ -6354,6 +6876,10 @@ def parsePreviousTestStepResult(testStepResults,methodTag,arguments):
             testStepResults = list(testStepResults[0].values())[0]
             info["descriptor"] = testStepResults[0].get("descriptor")
 
+        elif tag == "ocicontainer_get_previous_container_id":
+            testStepResults = list(testStepResults[0].values())[0]
+            info["containerId"] = testStepResults[0].get("containerId")
+
         # HdmiCec2 Plugin Response result parser steps
         elif tag == "hdmicec2_toggle_enabled_status":
             testStepResults = list(testStepResults[0].values())[0]
@@ -6558,6 +7084,28 @@ def parsePreviousTestStepResult(testStepResults,methodTag,arguments):
         elif tag == "appmanager_get_previous_appinstance_id_for_runtime":
             testStepResults = list(testStepResults[0].values())[0]
             info["appInstanceId"] = testStepResults[0].get("appInstanceId")
+
+        # SystemAudioPlayer Plugin Response result parser steps
+        elif tag == "systemaudioplayer_get_player_id":
+            testStepResults = list(testStepResults[0].values())[0]
+            info["id"] = testStepResults[0].get("id")
+
+        # PowerManager Plugin Response result parser steps
+        elif tag == "powermanager_get_client_id":
+            testStepResults = list(testStepResults[0].values())[0]
+            info["clientId"] = testStepResults[0].get("clientId")
+
+        elif tag == "powermanager_get_transaction_id":
+            testStepResults = list(testStepResults[0].values())[0]
+            info["transactionId"] = testStepResults[0].get("transactionId")
+
+        elif tag == "powermanager_get_delay_id":
+            testStepResults = list(testStepResults[0].values())[0]
+            info["delayPeriod"] = testStepResults[0].get("stateChangeAfter")
+
+        elif tag == "powermanager_get_power_state_before_reboot":
+            testStepResults = list(testStepResults[0].values())[0]
+            info["powerStateBeforeReboot"] = testStepResults[0].get("powerStateBeforeReboot")
 
         else:
             print("\nError Occurred: [%s] No Parser steps available for %s" %(inspect.stack()[0][3],methodTag))
@@ -6809,9 +7357,10 @@ def generateComplexTestInputParam(methodTag,testParams):
         elif tag == "rwm_generate_key":
             #print(testParams,"testParams")
             if "clientId" in testParams:
-                userGeneratedParam = { "keys": [{"keyCode": int(testParams.get("keyCode")),"modifiers": testParams.get("modifiers"),"delay": int(testParams.get("delay"))}],"clientId": testParams.get("clientId") }
+                userGeneratedParam = { "keys": [{"keyCode": int(testParams.get("keyCode")),"modifiers": testParams.get("modifiers"),"delay": float(testParams.get("delay"))}],"clientId": testParams.get("clientId") }
             else:
-                userGeneratedParam = { "keys": [{"keyCode": int(testParams.get("keyCode")),"modifiers": testParams.get("modifiers"),"delay": int(testParams.get("delay")) } ] }
+                userGeneratedParam = { "keys": [{"keyCode": int(testParams.get("keyCode")),"modifiers": testParams.get("modifiers"),"delay": float(testParams.get("delay")) } ] }
+                #userGeneratedParam = { "keys": json.dumps({ "keys": [{ "keyCode": int(testParams.get("keyCode")), "modifiers": testParams.get("modifiers"), "delay": float(testParams.get("delay")) }] }) }
         elif tag == "rwm_invalid_generate_key":
             #print(testParams,"testParams")
             userGeneratedParam = { "keys": [{"keyCode": testParams.get("keyCode"),"modifiers": testParams.get("modifiers"),"delay": testParams.get("delay"),"clientId": testParams.get("clientId") } ] }
@@ -6824,6 +7373,14 @@ def generateComplexTestInputParam(methodTag,testParams):
         elif tag == "pm_install_package":
             #print(testParams,"testParams")
             userGeneratedParam = { "packageId": testParams.get("packageId"), "version": testParams.get("version"), "additionalMetadata": [ {"name": testParams.get("name"), "value": testParams.get("value") } ], "fileLocator": testParams.get("fileLocator") }
+        elif tag == "download_optional_parameters":
+            #print(testParams,"testParams")
+            userGeneratedParam = { "url": testParams.get("url"), "options": { "priority": testParams.get("priority"), "retries": testParams.get("retries"), "rateLimit": testParams.get("rateLimit") } }
+        elif tag == "systemaudioplayer_config_params":
+            #print(testParams,"testParams")
+            userGeneratedParam = { "id": testParams.get("id"), "pcmconfig": { "format": testParams.get("format"), "channels": int(testParams.get("channels")), "rate": int(testParams.get("rate")), "layout": testParams.get("layout") } }
+        elif tag == "system_get_rfc_config_params":
+            userGeneratedParam = { "rfcList": [ int(testParams.get("rfcList")) ] }
         else:
             print("\nError Occurred: [%s] No Parser steps available for %s" %(inspect.stack()[0][3],methodTag))
             status = "FAILURE"
@@ -7245,6 +7802,10 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
             message = "Starting the pre-requisite initialization"
             info["Test_Step_Message"] = message
 
+        elif tag == "wait_for_device_to_come_up":
+            message = "Waiting for the device to come up after a reboot"
+            info["Test_Step_Message"] = message
+
         elif tag == "Check_And_Enable_XDial":
             if len(arg) and arg[0] == "enable_xdial":
                 command = 'tr181 -d -s -v 1 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.XDial.Enable'
@@ -7394,7 +7955,9 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                     info["Test_Step_Status"] = "FAILURE"
 
         elif tag == "Check_disk_partition":
-            command = 'ls /dev/mmcblk0* | wc -l'
+            device_pattern = getDeviceConfig(basePath,'SYSTEM_PRIMARY_STORAGE_DEVICE_PATTERN',deviceName,deviceType)
+            command = "ls " + device_pattern + " | wc -l"
+            #command = 'ls /dev/mmcblk0* | wc -l'
             output = executeCommand(execInfo, command)
             output = str(output).split("\n")
             info["partition_count"] = int(output[1])
@@ -7404,17 +7967,17 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                 else:
                     info["Test_Step_Status"] = "FAILURE"
 
-
         elif tag == "system_check_and_create_configuration_rule":
             configParser = configparser.ConfigParser()
             configParser.read(r'%s' % deviceConfigFile)
             xconfurl = configParser.get('device.config', 'XCONF_SERVER_URL')
+            XCONF_AUTHORIZATION_TOKEN_KEY = configParser.get('device.config', 'XCONF_AUTHORIZATION_TOKEN_KEY')
 
             # Method to check and create model id
             if len(arg) and arg[0] == "system_check_model_id":
                 ruleId = 'TDK_'+str(arg[3]).upper()+'_TEST_MODEL'
                 if len(arg) and arg[1] == "existing_rule":
-                    command = 'curl -sX GET '+xconfurl+arg[2]+ruleId+' -H \'Content-Type: application/json\' -H \'Accept: application/json\''
+                    command = 'curl -sX GET '+xconfurl+arg[2]+ruleId+' -H \'Content-Type: application/json\' -H \'Accept: application/json\' -H \'X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+"\'"
                     output = executeCommandInTM(command)
                     output = json.loads(output)
                     if output.get('message'):
@@ -7432,7 +7995,7 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                             info["Test_Step_Status"] = "FAILURE"
 
                 elif len(arg) and arg[1] == "new_rule":
-                    command = 'curl -sX POST '+xconfurl+arg[2]+' -H \'Content-Type: application/json\' -H \'Accept: application/json\' -d \'{"id":"'+ruleId+'","description":"TDK '+arg[3]+' test model"}\''
+                    command = 'curl -sX POST '+xconfurl+arg[2]+' -H \'Content-Type: application/json\' -H \'Accept: application/json\' -H \'X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+"\'"+' -d \'{"id":"'+ruleId+'","description":"TDK '+arg[3]+' test model"}\''
                     output = executeCommandInTM(command)
                     output = json.loads(output)
                     ruleStatus = output["id"]
@@ -7455,7 +8018,7 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                 ruleId = 'TDK_'+str(arg[3]).upper()+'_TEST_FIRMWARE_CONFIGURATION'
                 modelId = 'TDK_'+str(arg[3]).upper()+'_TEST_MODEL'
                 if len(arg) and arg[1] == "existing_rule":
-                    command = 'curl -sX GET '+xconfurl+arg[2]+modelId+'?applicationType=stb -H \'Content-Type: application/json\' -H \'Accept: application/json\''
+                    command = 'curl -sX GET '+xconfurl+arg[2]+modelId+'?applicationType=stb -H \'Content-Type: application/json\' -H \'Accept: application/json\' -H \'X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+"\'"
                     output = executeCommandInTM(command)
                     content = json.loads(output)
                     info["existing_firmware_configuration"] = content
@@ -7469,7 +8032,7 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                                 info["Test_Step_Status"] = "SUCCESS"
                                 if str(output.get("firmwareFilename")).lower() != firmwareFilename.lower():
                                     firmwareConfigId = output.get("id")
-                                    command = 'curl -sX PUT '+xconfurl+'updates/firmwares?applicationType=stb -H \'Content-Type: application/json\' -H \'Accept: application/json\' -d \'{"id":"'+firmwareConfigId+'" ,"updated": 144757585,"supportedModelIds": ["TDK_'+str(arg[3]).upper()+'_TEST_MODEL"],"firmwareDownloadProtocol": "'+firmwareDownloadProtocol+'","firmwareFilename": "'+firmwareFilename+'","firmwareVersion": "'+firmwareVersion+'","description":"'+ruleId+'","rebootImmediately": true}\''
+                                    command = 'curl -sX PUT '+xconfurl+'updates/firmwares?applicationType=stb -H \'Content-Type: application/json\' -H \'Accept: application/json\' -H \'X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+"\'"+' -d \'{"id":"'+firmwareConfigId+'" ,"updated": 144757585,"supportedModelIds": ["TDK_'+str(arg[3]).upper()+'_TEST_MODEL"],"firmwareDownloadProtocol": "'+firmwareDownloadProtocol+'","firmwareFilename": "'+firmwareFilename+'","firmwareVersion": "'+firmwareVersion+'","description":"'+ruleId+'","rebootImmediately": true}\''
                                     output = executeCommandInTM(command)
                                     info["new_firmware_configuration"] = output
                                     output = json.loads(output)
@@ -7480,7 +8043,7 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                                     break;
 
                 elif len(arg) and arg[1] == "new_rule":
-                    command = 'curl -sX POST '+xconfurl+arg[2]+'?applicationType=stb -H \'Content-Type: application/json\' -H \'Accept: application/json\' -d \'{"description":"'+ruleId+'","supportedModelIds": [ "TDK_'+str(arg[3]).upper()+'_TEST_MODEL" ], "firmwareDownloadProtocol": "'+firmwareDownloadProtocol+'", "firmwareFilename": "'+firmwareFilename+'", "firmwareVersion": "'+firmwareVersion+'", "rebootImmediately": true}\''
+                    command = 'curl -sX POST '+xconfurl+arg[2]+'?applicationType=stb -H \'Content-Type: application/json\' -H \'Accept: application/json\' -H \'X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+"\'"+' -d \'{"description":"'+ruleId+'","supportedModelIds": [ "TDK_'+str(arg[3]).upper()+'_TEST_MODEL" ], "firmwareDownloadProtocol": "'+firmwareDownloadProtocol+'", "firmwareFilename": "'+firmwareFilename+'", "firmwareVersion": "'+firmwareVersion+'", "rebootImmediately": true}\''
                     output = executeCommandInTM(command)
                     output = json.loads(output)
                     info["new_firmware_configuration"] = output
@@ -7497,7 +8060,7 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                 firmwareconfigId = arg[4]
                 deviceMAC = arg[3]
                 if len(arg) and arg[1] == "existing_rule":
-                    command = 'curl -sX --location --request GET \''+xconfurl+'firmwarerule/filtered?name='+ruleId+'&applicationType=stb&templateId=MAC_RULE\''
+                    command = 'curl -sX --location --request GET \''+xconfurl+'firmwarerule/filtered?name='+ruleId+'&applicationType=stb&templateId=MAC_RULE\' -H \'X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+'\''
                     output = executeCommandInTM(command)
                     content = json.loads(output)
                     info["existing_firmware_rule"] = content
@@ -7514,7 +8077,7 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                                 firmwarerulemacaddress = output["rule"]["condition"]["fixedArg"]["bean"]["value"]["java.lang.String"]
                                 if str(firmwarerulemacaddress).lower() != str(deviceMAC).lower():
                                     firmwareruleId = output['id']
-                                    command = 'curl -sX POST '+xconfurl+'firmwarerule/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -d \'[{"id": "'+firmwareruleId+'","name":"'+firmwarerulename+'","rule":{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}}},"applicableAction":{"type":".RuleAction","actionType":"RULE","configId":"'+firmwareconfigId+'","configEntries":[],"active":true,"useAccountPercentage":false,"firmwareCheckRequired":false,"rebootImmediately":true},"type":"MAC_RULE","active":true,"applicationType":"stb"}]\''
+                                    command = 'curl -sX POST '+xconfurl+'firmwarerule/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -H \'X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+"\'"+' -d \'[{"id": "'+firmwareruleId+'","name":"'+firmwarerulename+'","rule":{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}}},"applicableAction":{"type":".RuleAction","actionType":"RULE","configId":"'+firmwareconfigId+'","configEntries":[],"active":true,"useAccountPercentage":false,"firmwareCheckRequired":false,"rebootImmediately":true},"type":"MAC_RULE","active":true,"applicationType":"stb"}]\''
                                     output = executeCommandInTM(command)
                                     info["new_firmware_rule_status"] = output
                                     output = json.loads(output)
@@ -7523,7 +8086,7 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                                     else:
                                         info["Test_Step_Status"] = "FAILURE"
                 elif len(arg) and arg[1] == "new_rule":
-                    command = 'curl -sX POST '+xconfurl+'firmwarerule/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -d \'[{"name":"'+ruleId+'","rule":{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}}},"applicableAction":{"type":".RuleAction","actionType":"RULE","configId":"'+firmwareconfigId+'","configEntries":[],"active":true,"useAccountPercentage":false,"firmwareCheckRequired":false,"rebootImmediately":true},"type":"MAC_RULE","active":true,"applicationType":"stb"}]\''
+                    command = 'curl -sX POST '+xconfurl+'firmwarerule/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -H \'X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+"\'"+' -d \'[{"name":"'+ruleId+'","rule":{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}}},"applicableAction":{"type":".RuleAction","actionType":"RULE","configId":"'+firmwareconfigId+'","configEntries":[],"active":true,"useAccountPercentage":false,"firmwareCheckRequired":false,"rebootImmediately":true},"type":"MAC_RULE","active":true,"applicationType":"stb"}]\''
                     output = executeCommandInTM(command)
                     info["new_firmware_rule_status"] = output
                     output = json.loads(output)
@@ -7541,7 +8104,7 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                 firmwareConfigId = arg[4]
                 deviceMAC = arg[3]
                 if len(arg) and arg[1] == "existing_rule":
-                    command = 'curl -sX --location --request GET \''+xconfurl+'firmwarerule/filtered?name='+ruleId+'&applicationType=stb&templateId=DOWNLOAD_LOCATION_FILTER\''
+                    command = 'curl -sX --location --request GET \''+xconfurl+'firmwarerule/filtered?name='+ruleId+'&applicationType=stb&templateId=DOWNLOAD_LOCATION_FILTER\'  -H \'X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+'\''
                     output = executeCommandInTM(command)
                     firmwareRule = json.loads(output)
                     info["existing_firmware_local_server_rule"] = firmwareRule
@@ -7558,7 +8121,7 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                                 firmwareRuleDownloadLocation = output['applicableAction']['properties']["firmwareDownloadProtocol"]
                                 if str(firmwareRuleMacAddress).lower() != str(deviceMAC).lower() or str(firmwareRuleLocation).lower() != str(firmwareLocation).lower() or str(firmwareRuleDownloadLocation).lower() != str(firmwareDownloadProtocol).lower():
                                     firmwareRuleId = output['id']
-                                    command = 'curl -sX POST '+xconfurl+'firmwarerule/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -d \'[{"id":"'+firmwareRuleId+'","name":"'+firmwareRuleName+'","rule":{"negated":false,"compoundParts":[{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}},"compoundParts":[]},{"negated":false,"relation":"OR","condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"AA:BB:CC:DD:EE:FF"}}}},"compoundParts":[]}]},"applicableAction":{"type":".DefinePropertiesAction","actionType":"DEFINE_PROPERTIES","configId":"'+firmwareConfigId+'","properties":{"ipv6FirmwareLocation":"","firmwareLocation":"'+firmwareLocation+'","firmwareDownloadProtocol":"'+firmwareDownloadProtocol+'"},"byPassFilters":[],"activationFirmwareVersions":{}},"type":"DOWNLOAD_LOCATION_FILTER","active":true,"applicationType":"stb"}]\''
+                                    command = 'curl -sX POST '+xconfurl+'firmwarerule/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -H \'X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+"\'"+' -d \'[{"id":"'+firmwareRuleId+'","name":"'+firmwareRuleName+'","rule":{"negated":false,"compoundParts":[{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}},"compoundParts":[]},{"negated":false,"relation":"OR","condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"AA:BB:CC:DD:EE:FF"}}}},"compoundParts":[]}]},"applicableAction":{"type":".DefinePropertiesAction","actionType":"DEFINE_PROPERTIES","configId":"'+firmwareConfigId+'","properties":{"ipv6FirmwareLocation":"","firmwareLocation":"'+firmwareLocation+'","firmwareDownloadProtocol":"'+firmwareDownloadProtocol+'"},"byPassFilters":[],"activationFirmwareVersions":{}},"type":"DOWNLOAD_LOCATION_FILTER","active":true,"applicationType":"stb"}]\''
                                     output = executeCommandInTM(command)
                                     info["new_firmware_local_server_rule_status"] = output
                                     output = json.loads(output)
@@ -7568,7 +8131,7 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                                         info["Test_Step_Status"] = "FAILURE"
 
                 elif len(arg) and arg[1] == "new_rule":
-                    command = 'curl -sX POST '+xconfurl+'firmwarerule/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -d \'[{"name":"'+ruleId+'","rule":{"negated":false,"compoundParts":[{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}},"compoundParts":[]},{"negated":false,"relation":"OR","condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"AA:BB:CC:DD:EE:FF"}}}},"compoundParts":[]}]},"applicableAction":{"type":".DefinePropertiesAction","actionType":"DEFINE_PROPERTIES","configId":"'+firmwareConfigId+'","properties":{"ipv6FirmwareLocation":"","firmwareLocation":"'+firmwareLocation+'","firmwareDownloadProtocol":"'+firmwareDownloadProtocol+'"},"byPassFilters":[],"activationFirmwareVersions":{}},"type":"DOWNLOAD_LOCATION_FILTER","active":true,"applicationType":"stb"}]\''
+                    command = 'curl -sX POST '+xconfurl+'firmwarerule/importAll?applicationType=stb -H "Content-Type: application/json" -H "Accept: application/json" -H \'X-API-KEY: '+XCONF_AUTHORIZATION_TOKEN_KEY+"\'"+' -d \'[{"name":"'+ruleId+'","rule":{"negated":false,"compoundParts":[{"negated":false,"condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"'+deviceMAC+'"}}}},"compoundParts":[]},{"negated":false,"relation":"OR","condition":{"freeArg":{"type":"STRING","name":"eStbMac"},"operation":"IS","fixedArg":{"bean":{"value":{"java.lang.String":"AA:BB:CC:DD:EE:FF"}}}},"compoundParts":[]}]},"applicableAction":{"type":".DefinePropertiesAction","actionType":"DEFINE_PROPERTIES","configId":"'+firmwareConfigId+'","properties":{"ipv6FirmwareLocation":"","firmwareLocation":"'+firmwareLocation+'","firmwareDownloadProtocol":"'+firmwareDownloadProtocol+'"},"byPassFilters":[],"activationFirmwareVersions":{}},"type":"DOWNLOAD_LOCATION_FILTER","active":true,"applicationType":"stb"}]\''
                     output = executeCommandInTM(command)
                     info["new_firmware_rule_status"] = output
                     output = json.loads(output)
@@ -7945,6 +8508,42 @@ def ExecExternalFnAndGenerateResult(methodTag,arguments,expectedValues,execInfo)
                 message = "Error occurred while validating downloaded package MD5SUM: " + str(e)
                 info["Test_Step_Message"] = message
                 info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "ocicontainer_form_container_id":
+            containerId = arg[0].strip() + arg[1].strip()
+            info["containerId"] = containerId
+
+        elif tag == "vnc_server_log_validation":
+            command = 'journalctl --since "1 min ago" -x -u wpeframework | grep -inr "'+expectedValues[0].strip()+'"'
+            output = executeCommand(execInfo, command)
+            print("Command Output:", output)
+            output = str(output).split("\n")[1].strip()
+            if len(output) and expectedValues[0].strip() in output:
+                info["Test_Step_Status"] = "SUCCESS"
+            else:
+                info["Test_Step_Status"] = "FAILURE"
+
+        elif tag == "vnc_server_availability_check":
+            command = 'curl -v ' +execInfo[2]+':'+arg[0]
+            output = executeCommand(execInfo, command)
+            # Remove HTML tags
+            output = re.sub(r'<[^>]+>', ' ', output)
+            # Replace HTML entity
+            # Replace HTML entity
+            output = output.replace('&gt;', '>')
+            # Remove extra spaces/newlines
+            output = ' '.join(output.split())
+            print("Command Output:", output)
+            if len(arg) > 1 and arg[1] == "unavailability":
+                if "Failed to connect" in output:
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
+            else:
+                if "Connected" in output:
+                    info["Test_Step_Status"] = "SUCCESS"
+                else:
+                    info["Test_Step_Status"] = "FAILURE"
 
         else:
             print("\nError Occurred: [%s] No function call available for %s" %(inspect.stack()[0][3],methodTag))

@@ -100,6 +100,16 @@
 	<method name="Get_Device_Type" api="devicetype" type="property" desc="Provides access to the device type"/>
 	<method name="Get_Device_SocName" api="socname" type="property" desc="Provides access to the SOC Name"/>
 	<method name="Get_Device_Make" api="make" type="property" desc="Provides access to the device manufacturer"/>
+	<method name="Get_Estb_Mac" api="estbmac" type="property" desc="Provides access to the STB MAC addresses"/>
+	<method name="Get_Brand_Name" api="brandname" type="property" desc="Provides access to device brand name"/>
+	<method name="Get_Device_Chipset" api="chipset" type="property" desc="Provides access to the chipset of the device"/>
+	<method name="Get_Distributor_ID" api="distributorid" type="property" desc="Provides access to the partner ID or distributor ID for device"/>
+	<method name="Get_ESTB_IP" api="estbip" type="property" desc="Provides access to the STB IP addresses"/>
+	<method name="Get_Ethernet_MAC" api="ethmac" type="property" desc="Provides access to the Ethernet MAC addresses"/>
+	<method name="Get_Release_Version" api="releaseversion" type="property" desc="Provides access to the ReleaseVersion of the Image"/>
+	<method name="Get_WiFi_MAC" api="wifimac" type="property" desc="Provides access to the WIFI MAC addresses"/>
+	<method name="Get_Device_ID" api="deviceId" type="property" desc="Provides access to the stable alphanumeric device identifier"/>
+	<method name="Get_Hardware_ID" api="hardwareId" type="property" desc="Provides access to the hardware identifier"/>
     </plugin>
 
 
@@ -414,29 +424,29 @@
 
     <!-- System Plugin Information -->
     <plugin pluginName="System" serviceName="org.rdk.System" serviceVersion="1">
-        <method name="Get_Device_Info" api="getDeviceInfo" type="method" desc="Gives device details"/>
-        <method name="Get_Serial_No"  api="getSerialNumber" type="method" desc="Gives device serial number"/>
-        <method name="Get_System_Version"  api="getSystemVersions" type="method" desc="Gives system version details"/>
-        <method name="Get_System_Uptime"  api="requestSystemUptime" type="method" desc="Gives system uptime"/>
-        <method name="Get_Core_Temperature"  api="getCoreTemperature" type="method" desc="Gives core temperature of the device"/>
-        <method name="Get_Milestones"  api="getMilestones" type="method" desc="Gives list of milestones"/>
-        <method name="Get_XConf_Params"  api="getXconfParams" type="method" desc="Gives Xconf configuration of the device"/>
-        <method name="Get_RFC_Config" api="getRFCConfig" type="method" desc="Gets RFC configurations" >
+        <method name="Get_Device_Info" api="getDeviceInfo" type="method" desc="Gives device details" />
+        <method name="Get_Serial_No" api="getSerialNumber" type="method" desc="Gives device serial number" />
+        <method name="Get_System_Version" api="getSystemVersions" type="method" desc="Gives system version details" />
+        <method name="Get_System_Uptime" api="requestSystemUptime" type="method" desc="Gives system uptime" />
+        <method name="Get_Core_Temperature" api="getCoreTemperature" type="method" desc="Gives core temperature of the device" />
+        <method name="Get_Milestones" api="getMilestones" type="method" desc="Gives list of milestones" />
+        <method name="Get_XConf_Params" api="getXconfParams" type="method" desc="Gives Xconf configuration of the device" />
+        <method name="Get_RFC_Config" api="getRFCConfig" type="method" desc="Gets RFC configurations">
             <params>
                 <param tag="rfcList" defaultValue="null" type="list" />
             </params>
         </method>
-        <method name="Get_GZ_Enable_Status"  api="isGzEnabled" type="method" desc="Gives GZ enabled status">
+        <method name="Get_GZ_Enable_Status" api="isGzEnabled" type="method" desc="Gives GZ enabled status">
             <expectedValues>True,False</expectedValues>
         </method>
-        <method name="Set_GZ_Enable_Status"  api="setGzEnabled" type="method" desc="Sets GZ enabled status " >
+        <method name="Set_GZ_Enable_Status" api="setGzEnabled" type="method" desc="Sets GZ enabled status">
             <params>
                 <param tag="enabled" defaultValue="null" type="bool" />
             </params>
-    	</method>
-		<method name="Delete_Persistent_Path"  api="deletePersistentPath" type="method" desc="Deletes the persistent path" >
+        </method>
+        <method name="Delete_Persistent_Path" api="deletePersistentPath" type="method" desc="Deletes the persistent path">
             <params>
-                <param tag="callsign"  type="string" defaultValue="null" />
+                <param tag="callsign" type="string" defaultValue="null" />
                 <param tag="type" type="string" defaultValue="null" />
             </params>
         </method>
@@ -444,53 +454,53 @@
         <method name="Set_Temperature_Thresholds" api="setTemperatureThresholds" type="method" desc="Sets temperature thresholds">
             <params paramKey="Thresholds" paramType="userGenerate" useMethodTag="system_set_thresholds_params">
                 <param tag="WARN" defaultValue="null" />
-                <param tag="MAX"  defaultValue="null" />
+                <param tag="MAX" defaultValue="null" />
             </params>
         </method>
-        <method name="Cache_Contains" api="cacheContains" type="method" desc="Checks if key is present in cache" >
+        <method name="Cache_Contains" api="cacheContains" type="method" desc="Checks if key is present in cache">
             <params>
                 <param tag="key" defaultValue="sampleKey" />
             </params>
         </method>
-        <method name="Get_Cache_Value" api="getCachedValue" type="method" desc="Get value of the key in cache" >
+        <method name="Get_Cache_Value" api="getCachedValue" type="method" desc="Get value of the key in cache">
             <params>
                 <param tag="key" defaultValue="sampleKey" />
             </params>
             <expectedValues>sampleKey,100.23</expectedValues>
         </method>
-        <method name="Set_Cache_Value" api="setCachedValue" type="method" desc="Set value of the key in cache" >
+        <method name="Set_Cache_Value" api="setCachedValue" type="method" desc="Set value of the key in cache">
             <params>
-                <param tag="key"   defaultValue="sampleKey" />
+                <param tag="key" defaultValue="sampleKey" />
                 <param tag="value" defaultValue="100.23" type="float" />
             </params>
         </method>
-        <method name="Remove_Cache_Key" api="removeCacheKey" type="method" desc="Remove key from cache" >
+        <method name="Remove_Cache_Key" api="removeCacheKey" type="method" desc="Remove key from cache">
             <params>
                 <param tag="key" defaultValue="sampleKey" />
             </params>
         </method>
-        <method name="Get_State_Info" api="getStateInfo" type="method" desc="Query device state information of various properties" >
+        <method name="Get_State_Info" api="getStateInfo" type="method" desc="Query device state information of various properties">
             <params>
                 <param tag="param" defaultValue="null" />
             </params>
         </method>
         <method name="Get_TimeZone_DST" api="getTimeZoneDST" type="method" desc="Get configured time zone" />
-        <method name="Set_TimeZone_DST" api="setTimeZoneDST" type="method" desc="Set configured time zone" >
+        <method name="Set_TimeZone_DST" api="setTimeZoneDST" type="method" desc="Set configured time zone">
             <params>
                 <param tag="timeZone" defaultValue="UTC-5" />
             </params>
         </method>
         <method name="Get_Available_StandBy_Modes" api="getAvailableStandbyModes" type="method" desc="Get available standby modes" />
-        <method name="Get_Preferred_StandBy_Mode" api="getPreferredStandbyMode" type="method" desc="Get preferred standby mode" >
+        <method name="Get_Preferred_StandBy_Mode" api="getPreferredStandbyMode" type="method" desc="Get preferred standby mode">
             <expectedValues>LIGHT_SLEEP,DEEP_SLEEP</expectedValues>
         </method>
-        <method name="Set_Preferred_StandBy_Mode" api="setPreferredStandbyMode" type="method" desc="Set preferred standby mode" >
+        <method name="Set_Preferred_StandBy_Mode" api="setPreferredStandbyMode" type="method" desc="Set preferred standby mode">
             <params>
                 <param tag="standbyMode" defaultValue="null" />
             </params>
         </method>
-        <method name="Get_Mode" api="getMode" type="method" desc="Gets currently set mode" >
-                <expectedValues>NORMAL,EAS,WAREHOUSE</expectedValues>
+        <method name="Get_Mode" api="getMode" type="method" desc="Gets currently set mode">
+            <expectedValues>NORMAL,EAS,WAREHOUSE</expectedValues>
         </method>
         <method name="Set_Mode" api="setMode" type="method" desc="Set mode for specific duration">
             <params paramKey="modeInfo">
@@ -498,22 +508,22 @@
                 <param tag="duration" defaultValue="10" type="int" />
             </params>
         </method>
-        <method name="Get_Power_State" api="getPowerState" type="method" desc="Get power state" >
+        <method name="Get_Power_State" api="getPowerState" type="method" desc="Get power state">
             <expectedValues>STANDBY,DEEP_SLEEP,LIGHT_SLEEP,ON</expectedValues>
-    	</method>
+        </method>
         <method name="Set_Power_State" api="setPowerState" type="method" desc="Set power state">
             <params>
-                <param tag="powerState"    defaultValue="STANDBY" />
+                <param tag="powerState" defaultValue="STANDBY" />
                 <param tag="standbyReason" defaultValue="APIUnitTest" />
             </params>
         </method>
-        <method name="Has_Reboot_BeenRequested" api="hasRebootBeenRequested" type="method" desc="Check whether a reboot has been requested." >
+        <method name="Has_Reboot_BeenRequested" api="hasRebootBeenRequested" type="method" desc="Check whether a reboot has been requested.">
             <expectedValues>true,false</expectedValues>
         </method>
-        <method name="Query_MocaStatus" api="queryMocaStatus" type="method" desc="Check whether Moca is enabled" >
+        <method name="Query_MocaStatus" api="queryMocaStatus" type="method" desc="Check whether Moca is enabled">
             <expectedValues>true,false</expectedValues>
         </method>
-        <method name="Enable_Moca" api="enableMoca" type="method" desc="Enables or disables Moca support for the platform" >
+        <method name="Enable_Moca" api="enableMoca" type="method" desc="Enables or disables Moca support for the platform">
             <expectedValues>true,false</expectedValues>
         </method>
         <method name="Clear_Last_DeepSleep_Reason" api="clearLastDeepSleepReason" type="method" desc="Clear the last deep sleep reason." />
@@ -521,29 +531,27 @@
         <method name="Get_PreviousReboot_Info" api="getPreviousRebootInfo" type="method" desc="Retrieve basic information about a reboot" />
         <method name="Get_PreviousReboot_Info2" api="getPreviousRebootInfo2" type="method" desc="Retrieve detailed information about a reboot" />
         <method name="Get_PreviousReboot_Reason" api="getPreviousRebootReason" type="method" desc="Retrieve the last reboot reason." />
-
-        <method name="Get_MacAddress" api="getMacAddresses" type="method" desc="Retrieve the mac addresses." >
+        <method name="Get_MacAddress" api="getMacAddresses" type="method" desc="Retrieve the mac addresses.">
             <params>
                 <param tag="GUID" defaultValue="61734787891723481" type="int" />
             </params>
-
             <expectedValues>true,false</expectedValues>
         </method>
-        <method name="Get_OptOut_Telemetry_Status" api="isOptOutTelemetry" type="method" desc="Checks the telemetry opt-out status" >
+        <method name="Get_OptOut_Telemetry_Status" api="isOptOutTelemetry" type="method" desc="Checks the telemetry opt-out status">
             <expectedValues>True,False</expectedValues>
         </method>
-        <method name="Set_OptOut_Telemetry_Status" api="setOptOutTelemetry" type="method" desc="Sets the telemetry opt-out status" >
+        <method name="Set_OptOut_Telemetry_Status" api="setOptOutTelemetry" type="method" desc="Sets the telemetry opt-out status">
             <params>
                 <param tag="Opt-Out" type="bool" />
             </params>
         </method>
-        <method name="Get_Over-Temperature_Grace_Interval" api="getOvertempGraceInterval" type="method" desc="Returns the over-temperature grace interval value"/>
-        <method name="Set_Over-Temperature_Grace_Interval" api="setOvertempGraceInterval" type="method" desc="Sets the over-temperature grace interval value" >
+        <method name="Get_Over-Temperature_Grace_Interval" api="getOvertempGraceInterval" type="method" desc="Returns the over-temperature grace interval value" />
+        <method name="Set_Over-Temperature_Grace_Interval" api="setOvertempGraceInterval" type="method" desc="Sets the over-temperature grace interval value">
             <params>
                 <param tag="graceInterval" defaultValue="null" />
             </params>
         </method>
-        <method name="Get_Platform_Configuration" api="getPlatformConfiguration" type="method" version="2" desc="Returns the supported features and device/account info" >
+        <method name="Get_Platform_Configuration" api="getPlatformConfiguration" type="method" desc="Returns the supported features and device/account info">
             <params>
                 <param tag="query" defaultValue="null" />
             </params>
@@ -553,40 +561,134 @@
         <method name="Reboot" api="reboot" type="method" desc="system perform a reboot of the set-top box" />
         <method name="Get_Power_State_Before_Reboot" api="getPowerStateBeforeReboot" type="method" desc="Gets the power state before reboot" />
         <method name="Get_Power_State_Is_Managed_By_Device" api="getPowerStateIsManagedByDevice" type="method" desc="Checks whether the power state is managed by the device" />
-        <method name="Get_Time_Zones" api="getTimeZones" type="method" version="2" desc="Gets the available timezones from the system's time zone database" />
-        <method name="Get_Network_Standby_Mode" api="getNetworkStandbyMode" type="method" desc="Returns the network standby mode of the device" >
+        <method name="Get_Time_Zones" api="getTimeZones" type="method" desc="Gets the available timezones from the system's time zone database" />
+        <method name="Get_Network_Standby_Mode" api="getNetworkStandbyMode" type="method" desc="Returns the network standby mode of the device">
             <expectedValues>True,False</expectedValues>
         </method>
-        <method name="Set_Network_Standby_Mode" api="setNetworkStandbyMode" type="method" desc="Enables or disables the network standby mode of the device" >
+        <method name="Set_Network_Standby_Mode" api="setNetworkStandbyMode" type="method" desc="Enables or disables the network standby mode of the device">
             <params>
                 <param tag="nwStandby" type="bool" />
             </params>
         </method>
         <method name="System_Get_Friendly_Name" api="getFriendlyName" type="method" desc="Returns the friendly name set by setFriendlyName API or default value" />
-        <method name="System_Set_Friendly_Name" api="setFriendlyName" type="method" desc="Sets the friendly name of the device" >
+        <method name="System_Set_Friendly_Name" api="setFriendlyName" type="method" desc="Sets the friendly name of the device">
             <params>
-               <param tag="friendlyName" defaultValue="null" />
+                <param tag="friendlyName" defaultValue="null" />
             </params>
         </method>
-	<method name="System_Get_Territory" api="getTerritory" type="method" desc="Gets the configured system territory and region. " />
-        <method name="System_Set_Territory" api="setTerritory" type="method" desc="Sets the system territory and region" >
+        <method name="System_Get_Territory" api="getTerritory" type="method" desc="Gets the configured system territory and region." />
+        <method name="System_Set_Territory" api="setTerritory" type="method" desc="Sets the system territory and region">
             <params>
-               <param tag="territory" defaultValue="null" />
-               <param tag="region" defaultValue="null" />
+                <param tag="territory" defaultValue="null" />
+                <param tag="region" defaultValue="null" />
             </params>
         </method>
-	<method name="System_Get_Mfg_Serial_Number" api="getMfgSerialNumber" type="method" desc="Gets the manufacturing serial number" />
+        <method name="System_Get_Mfg_Serial_Number" api="getMfgSerialNumber" type="method" desc="Gets the manufacturing serial number" />
+        <method name="Set_Boot_Loader_Splash_Screen" api="setBootLoaderSplashScreen" type="method" desc="Install or update the BootLoader Splash Screens">
+            <params>
+                <param tag="path" defaultValue="null" type="string"/>
+            </params>
+        </method>
+        <method name="Numeric_Path_Set_Boot_Loader_Splash_Screen" api="setBootLoaderSplashScreen" type="method" desc="Install or update the BootLoader Splash Screens with numeric path">
+            <params>
+                <param tag="path" defaultValue="null" type="int"/>
+            </params>
+        </method>
+        <method name="Set_Wakeup_Src_Configuration" api="setWakeupSrcConfiguration" type="method" desc="Sets the wakeup source configuration for the input powerState">
+            <params>
+                <param tag="wakeupSources" type="list" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Get_FSR_Flag" api="getFSRFlag" type="method" desc="Get the FSR flag from the emmc raw area" />
+        <method name="Set_FSR_Flag" api="setFSRFlag" type="method" desc="Set the FSR flag into the emmc raw area">
+            <params>
+                <param tag="fsrFlag" type="bool" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Set_Migration_Status" api="setMigrationStatus" type="method" desc="Sets the tr181 MigrationStatus parameter">
+            <params>
+                <param tag="status" type="string" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Get_Migration_Status" api="getMigrationStatus" type="method" desc="Gets the Migration Status of the device" />
+        <method name="Set_Blocklist_Flag" api="setBlocklistFlag" type="method" desc="Updates the Blocklist flag">
+            <params>
+                <param tag="blocklist" type="bool" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Get_Blocklist_Flag" api="getBlocklistFlag" type="method" desc="Gets the Blocklist flag" />
+        <method name="String_Duration_Set_Mode" api="setMode" type="method" desc="Set mode for specific duration with string type">
+            <params paramKey="modeInfo">
+                <param tag="mode" defaultValue="NORMAL" />
+                <param tag="duration" defaultValue="10" type="string" />
+            </params>
+        </method>
+        <method name="Numeric_Mode_Set_Mode" api="setMode" type="method" desc="Set mode for specific duration with numeric type">
+            <params paramKey="modeInfo">
+                <param tag="mode" defaultValue="null" type="int"/>
+                <param tag="duration" defaultValue="10" type="int" />
+            </params>
+        </method>
+        <method name="String_OptOut_Telemetry" api="setOptOutTelemetry" type="method" desc="Sets the telemetry opt-out status with string type">
+            <params>
+                <param tag="Opt-Out" type="string" />
+            </params>
+        </method>
+        <method name="Numeric_OptOut_Telemetry" api="setOptOutTelemetry" type="method" desc="Sets the telemetry opt-out status with numeric type">
+            <params>
+                <param tag="Opt-Out" type="int" />
+            </params>
+        </method>
+         <method name="Numeric_Query_GetPlatform_Configuration" api="getPlatformConfiguration" type="method" desc="Gets the platform configuration with numeric query">
+            <params>
+                <param tag="query" defaultValue="null" type="int" />
+            </params>
+        </method>
+        <method name="Numeric_PowerState_SetPowerState" api="setPowerState" type="method" desc="Set power state with numeric type">
+            <params>
+                <param tag="powerState" defaultValue="null" type="int" />
+                <param tag="standbyReason" defaultValue="APIUnitTest" type="string" />
+            </params>
+        </method>
+        <method name="Numeric_TimeZoneDST_SetTimeZoneDST" api="setTimeZoneDST" type="method" desc="Set configured time zone with numeric type">
+            <params>
+                <param tag="timeZone" defaultValue="null" type="int"/>
+            </params>
+        </method>
+        <method name="Numeric_Territory_Region_Set_Territory" api="setTerritory" type="method" desc="Sets the system territory and region with numeric type">
+            <params>
+                <param tag="territory" defaultValue="null" type="int"/>
+                <param tag="region" defaultValue="null" type="int"/>
+            </params>
+        </method>
+        <method name="Numeric_Region_Set_Territory" api="setTerritory" type="method" desc="Sets the system territory and region with numeric type">
+            <params>
+                <param tag="territory" defaultValue="null" type="string"/>
+                <param tag="region" defaultValue="null" type="int"/>
+            </params>
+        </method>
+        <method name="Numeric_Territory_Set_Territory" api="setTerritory" type="method" desc="Sets the system territory and region with numeric type">
+            <params>
+                <param tag="territory" defaultValue="null" type="int"/>
+                <param tag="region" defaultValue="null" type="string"/>
+            </params>
+        </method>
+        <method name="Numeric_Get_RFC_Config" api="getRFCConfig" type="method" desc="Gets the RFC configuration with numeric type">
+            <params paramType="userGenerate" useMethodTag="system_get_rfc_config_params">
+                <param tag="rfcList" type="int" />
+            </params>
+        </method>
+	<method name="Get_Boot_Type_Info" api="getBootTypeInfo" desc="Gets the system boot type" />
 	<event name="Event_MacAddresses_Retreived" eventName="onMacAddressesRetreived" eventId="client.events.1" type="event" desc="MacAddressesRetreived" />
         <event name="Event_PowerState_Changed" eventName="onSystemPowerStateChanged" eventId="client.events.1" type="event" desc="power state changed event" />
         <event name="Event_SystemMode_Changed" eventName="onSystemModeChanged" eventId="client.events.1" type="event" desc="Fires on system mode changed event" />
-	<event name="Event_Temperature_Threshold_Changed" eventName="onTemperatureThresholdChanged" eventId="client.events.1" type="event" desc="Fires on temperature threshold change" />
-	<event name="Event_Reboot_Request" eventName="onRebootRequest" eventId="client.events.1" type="event" desc="Fires on reboot request" />
+        <event name="Event_Temperature_Threshold_Changed" eventName="onTemperatureThresholdChanged" eventId="client.events.1" type="event" desc="Fires on temperature threshold change" />
+        <event name="Event_Reboot_Request" eventName="onRebootRequest" eventId="client.events.1" type="event" desc="Fires on reboot request" />
         <event name="Event_On_Network_Standby_Mode_Changed" eventName="onNetworkStandbyModeChanged" eventId="client.events.1" type="event" desc="Triggered when the network standby mode setting changes" />
         <event name="Event_On_TimeZoneDST_Changed" eventName="onTimeZoneDSTChanged" eventId="client.events.1" type="event" desc="Triggered when device timezone changed" />
-	<event name="Event_On_Friendly_Name_Changed" eventName="onFriendlyNameChanged" eventId="client.events.1" type="event" desc="Triggered when the device friendly name change" />
-	<event name="Event_On_Territory_Changed" eventName="onTerritoryChanged" eventId="client.events.1" type="event" desc="Triggered when the device territory changed" />
+        <event name="Event_On_Friendly_Name_Changed" eventName="onFriendlyNameChanged" eventId="client.events.1" type="event" desc="Triggered when the device friendly name change" />
+        <event name="Event_On_Territory_Changed" eventName="onTerritoryChanged" eventId="client.events.1" type="event" desc="Triggered when the device territory changed" />
     </plugin>
-
 
     <!-- Cobalt Plugin Information -->
     <plugin pluginName="Cobalt" serviceName="Cobalt" serviceVersion="1">
@@ -628,7 +730,7 @@
 
     <!-- DeviceDiagnostics Plugin Information -->
     <plugin pluginName="DeviceDiagnostics" serviceName="org.rdk.DeviceDiagnostics" serviceVersion="1">
-        <method name="Get_Configuration" api="getConfiguration" type="method" desc="RDK API interface for the WebPA service" >
+        <method name="Get_Configuration" api="getConfiguration" type="method" desc="Gets the values associated with the corresponding property names" >
             <params>
                 <param tag="names" defaultValue="null" type="list" />
             </params>
@@ -643,7 +745,6 @@
         <method name="Get_STB_Supported_HDCP_Version" api="getSettopHDCPSupport" type="method" desc="Returns which version of HDCP is supported by the STB"/>
     </plugin>
 
-
     <!-- User Preferences Plugin Information -->
     <plugin pluginName="UserPreferences" serviceName="org.rdk.UserPreferences" serviceVersion="1">
         <method name="Get_UI_Language" api="getUILanguage" type="method" desc="Gets the user preferred UI language" />
@@ -651,9 +752,13 @@
             <params>
                 <param tag="ui_language" defaultValue="null" />
             </params>
+	</method>
+	<method name="Numeric_Set_UI_Language" api="setUILanguage" type="method" desc="Sets the user preferred UI language with a numeric value" >
+            <params>
+                <param tag="ui_language" defaultValue="null" type="int"/>
+            </params>
         </method>
     </plugin>
-
 
     <!-- RDK Shell Plugin Information -->
     <plugin pluginName="RDKShell" serviceName="org.rdk.RDKShell" serviceVersion="1">
@@ -1947,11 +2052,34 @@
         <method name="Get_Dolby_Atmos_MetaData" api="dolby_atmosmetadata" type="method" desc="Atmos capabilities of Sink" />
         <method name="Get_Dolby_SoundMode" api="dolby_soundmode" type="method" desc="Gets the dolby sound mode" />
         <method name="Set_Atmos_Output" api="dolby_enableatmosoutput" type="method" desc="Enables Atmos Audio Output" >
-            <params paramType="directBool" >
-                <param tag="enable"  />
+            <params paramType="directBool">
+		        <param tag="enable"/>
+	        </params>
+	    </method>
+	    <method name="Get_Dolby_Mode" api="dolby_mode" type="method" desc="Gets the dolby mode">
+            <expectedValues>DIGITAL_PCM,DIGITAL_PLUS,DIGITAL_AC3,AUTO,DIGITAL_PASSTHROUGH,MS12</expectedValues>
+        </method>
+        <method name="Set_Dolby_Mode" api="dolby_mode" type="method" desc="Sets the dolby mode" >
+            <params>
+                <param tag="mode" type="string" defaultValue="null" />
+            </params>
+	    </method>
+	    <method name="Numeric_Dolby_Mode" api="dolby_mode" type="method" desc="Sends a numeric value for the dolby mode">
+            <params>
+                <param tag="mode" type="int" defaultValue="null" />
+            </params>
+	    </method>
+	    <method name="String_Set_Atmos_Output" api="dolby_enableatmosoutput" type="method" desc="Sends the enable param as a string">
+            <params>
+                <param tag="enable" type="string" defaultValue="null" />
             </params>
         </method>
-        <event name="Event_AudioMode_Changed" eventName="dolby_audiomodechanged" eventId="client.events.1" type="event" desc="Notifies audio mode changed event" />
+        <method name="Numeric_Set_Atmos_Output" api="dolby_enableatmosoutput" type="method" desc="Sends the enable param as a numeric value">
+            <params>
+                <param tag="enable" type="int" defaultValue="null" />
+            </params>
+        </method>
+	    <event name="Event_AudioMode_Changed" eventName="dolby_audiomodechanged" eventId="client.events.1" type="event" desc="Notifies audio mode changed event" />
     </plugin>
   
     <!-- PersistentStore Plugin Information -->
@@ -1989,18 +2117,150 @@
         <method name="Get_Namespaces" api="getNamespaces" type="method" desc="Gets the available namespaces" />
         <method name="Get_Storage_Size" api="getStorageSize" type="method" desc="Returns the size occupied by each namespace" />
         <method name="Flush_Cache" api="flushCache" type="method" desc="flushes the database cache" />
-	<method name="Set_Namespace_Storagelimit" api="setNamespaceStorageLimit" type="method" desc="Sets the storage limit for a given namespace">
-	    <params>
+	    <method name="Set_Namespace_Storagelimit" api="setNamespaceStorageLimit" type="method" desc="Sets the storage limit for a given namespace">
+	        <params>
                <param tag="namespace" defaultValue="null"/>
                <param tag="storageLimit" type="int"/>
             </params>
         </method>	
-	<method name="Get_Namespace_Storagelimit" api="getNamespaceStorageLimit" type="method" desc="Returns the storage limit for a given namespace">
-	    <params>
+	    <method name="Get_Namespace_Storagelimit" api="getNamespaceStorageLimit" type="method" desc="Returns the storage limit for a given namespace">
+	        <params>
                <param tag="namespace" defaultValue="null"/>
             </params>
         </method>
-	<event name="Event_On_Value_Changed" eventName="onValueChanged" eventId="client.events.1" type="event" desc="Triggered whenever any of the values stored are changed using setValue" />
+        <method name="Scope_Set_Value" api="setValue" type="method" desc="Sets the value of the key for given the namespace with the invalid scope">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null"/>
+                <param tag="key" type="string" defaultValue="null"/>
+                <param tag="value" type="string" defaultValue="null"/>
+                <param tag="scope" type="string" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Numeric_Scope_Set_Value" api="setValue" type="method" desc="Sets the value of the key for given the namespace with the numeric scope">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null"/>
+                <param tag="key" type="string" defaultValue="null"/>
+                <param tag="value" type="string" defaultValue="null"/>
+                <param tag="scope" type="int" defaultValue="null" />
+            </params>
+        </method>
+        <method name="String_TTL_Set_Value" api="setValue" type="method" desc="Sets the value of the key for given the namespace with the invalid TTL">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null"/>
+                <param tag="key" type="string" defaultValue="null"/>
+                <param tag="value" type="string" defaultValue="null"/>
+                <param tag="scope" type="string" defaultValue="null" />
+                <param tag="ttl" type="string" defaultValue="null"/>
+            </params>
+        </method>
+        <method name="Numeric_TTL_Set_Value" api="setValue" type="method" desc="Sets the value of the key for given the namespace with the numeric TTL">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null"/>
+                <param tag="key" type="string" defaultValue="null"/>
+                <param tag="value" type="string" defaultValue="null"/>
+                <param tag="scope" type="string" defaultValue="null" />
+                <param tag="ttl" type="int" defaultValue="null"/>
+            </params>
+        </method>
+        <method name="Scope_Get_Value" api="getValue" type="method" desc="Gets the value of the key for given namespace with the invalid scope">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null" />
+                <param tag="key" type="string" defaultValue="null" />
+                <param tag="scope" type="string" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Numeric_Scope_Get_Value" api="getValue" type="method" desc="Gets the value of the key for given namespace with the numeric scope">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null" />
+                <param tag="key" type="string" defaultValue="null" />
+                <param tag="scope" type="int" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Scope_Get_Keys" api="getKeys" type="method" desc="Gets the keys list for given namespace with the invalid scope">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null" />
+                <param tag="scope" type="string" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Numeric_Scope_Get_Keys" api="getKeys" type="method" desc="Gets the keys list for given namespace with the numeric scope">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null" />
+                <param tag="scope" type="int" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Scope_Delete_Key" api="deleteKey" type="method" desc="Deletes the key for given namespace with the invalid scope">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null" />
+                <param tag="key" type="string" defaultValue="null" />
+                <param tag="scope" type="string" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Numeric_Scope_Delete_Key" api="deleteKey" type="method" desc="Deletes the key for given namespace with the numeric scope">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null" />
+                <param tag="key" type="string" defaultValue="null" />
+                <param tag="scope" type="int" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Scope_Delete_Namespace" api="deleteNamespace" type="method" desc="Deletes the given Namespace with the invalid scope">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null"/>
+                <param tag="scope" type="string" defaultValue="null"/>
+            </params>
+        </method>
+        <method name="Numeric_Scope_Delete_Namespace" api="deleteNamespace" type="method" desc="Deletes the given Namespace with the numeric scope">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null"/>
+                <param tag="scope" type="int" defaultValue="null"/>
+            </params>
+        </method>
+        <method name="Scope_Get_Namespaces" api="getNamespaces" type="method" desc="Gets the available namespaces with the invalid scope">
+            <params>
+               <param tag="scope" type="string" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Numeric_Scope_Get_Namespaces" api="getNamespaces" type="method" desc="Gets the available namespaces with the numeric scope">
+            <params>
+               <param tag="scope" type="int" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Scope_Get_Storage_Size" api="getStorageSizes" type="method" desc="Returns the size occupied by each namespace with the invalid scope">
+            <params>
+               <param tag="scope" type="string" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Numeric_Scope_Get_Storage_Size" api="getStorageSizes" type="method" desc="Returns the size occupied by each namespace with the numeric scope">
+            <params>
+               <param tag="scope" type="int" defaultValue="null" />
+            </params>
+        </method>
+        <method name="Scope_Set_Namespace_Storagelimit" api="setNamespaceStorageLimit" type="method" desc="Sets the storage limit for a given namespace with the invalid scope">
+	        <params>
+                <param tag="namespace" type="string" defaultValue="null"/>
+               <param tag="storageLimit" type="int"/>
+                <param tag="scope" type="string" defaultValue="null" />
+            </params>
+	    </method>
+        <method name="Numeric_Scope_Set_Namespace_Storagelimit" api="setNamespaceStorageLimit" type="method" desc="Sets the storage limit for a given namespace with the numeric scope">
+            <params>
+                <param tag="namespace" type="string" defaultValue="null"/>
+               <param tag="storageLimit" type="int"/>
+                <param tag="scope" type="int" defaultValue="null" />
+            </params>
+        </method>
+	    <method name="Scope_Get_Namespace_Storagelimit" api="getNamespaceStorageLimit" type="method" desc="Returns the storage limit for a given namespace with the invalid scope">
+	        <params>
+                <param tag="namespace" type="string" defaultValue="null"/>
+                <param tag="scope" type="string" defaultValue="null" />
+            </params>
+        </method>
+	    <method name="Numeric_Scope_Get_Namespace_Storagelimit" api="getNamespaceStorageLimit" type="method" desc="Returns the storage limit for a given namespace with the numeric scope">
+	        <params>
+                <param tag="namespace" type="string" defaultValue="null"/>
+                <param tag="scope" type="int" defaultValue="null" />
+            </params>
+        </method>
+	    <event name="Event_On_Value_Changed" eventName="onValueChanged" eventId="client.events.1" type="event" desc="Triggered whenever any of the values stored are changed using setValue" />
     </plugin>
 
     <!-- TextToSpeech Plugin Information -->
@@ -2453,8 +2713,8 @@
         </method>
     </plugin>
 
-    <!-- MessageControl Plugin Information -->
-    <plugin pluginName="MessageControl" serviceName="MessageControl" serviceVersion="1">
+    <!-- MessagingControl Plugin Information -->
+    <plugin pluginName="MessagingControl" serviceName="MessagingControl" serviceVersion="1">
         <method name="Get_Message_Controls" api="controls" type="method" desc="Provides access to retrieve a list of current message controls">
             <expectedValues>True,False</expectedValues>
         </method>
@@ -2606,7 +2866,7 @@
         </method>
 	<method name="NetworkManager_Start_Wifi_Scan" api="StartWiFiScan" type="method" desc="Initiates WiFi scanning">
             <params>
-                <param tag="frequency"/>
+                <param tag="frequencies" type="list"/>
                 <param tag="ssids" type="list"/>
             </params>
         </method>
@@ -2682,7 +2942,18 @@
 		<param tag="primarydns" type="string"/>
 		<param tag="secondarydns" type="string"/>
             </params>
-        </method>	
+        </method>
+        <method name="NetworkManager_ConnectToKnownSSID" api="ConnectToKnownSSID" type="method" desc="Connects to the specified known SSID">
+            <params>
+                <param tag="ssid" type="string"/>
+            </params>
+        </method>
+        <method name="NetworkManager_SetHostname" api="SetHostname" type="method" desc="To configure a custom DHCP hostname instead of the default (which is typically the default hostname)">
+            <params>
+                <param tag="hostname" type="string"/>
+            </params>
+        </method>
+
 	
 	<!-- Event Definitions -->
 	<event name="Event_On_Interface_StateChange" eventName="onInterfaceStateChange" eventId="client.events.1" type="event" desc="Triggered when an interface state is changed"/>
@@ -3192,6 +3463,7 @@
             </params>
         </method>
         <method name="Get_Max_Running_Apps" api="getMaxRunningApps" type="method" desc="Retrieves the maximum number of running applications allowed"/>
+        <method name="Get_Max_Inactive_Ramusage" api="getMaxInactiveRamUsage" type="method" desc="Gets the max amount of ram available for inactive apps"/>
 
         <!-- Event Definitions -->
         <event name="Event_On_App_Lifecycle_State_Changed" eventName="onAppLifecycleStateChanged" eventId="client.events.1" type="event" desc="Triggered whenever there is a change in the lifecycle state of a running application"/>
@@ -3244,7 +3516,7 @@
                 <param tag="clientId" defaultValue="null" type="string"/>
                 <param tag="keyCode" defaultValue="null" type="int"/>
                 <param tag="modifiers" defaultValue="null" type="list"/>
-                <param tag="delay" defaultValue="null" type="int"/>
+                <param tag="delay" defaultValue="null" type="float"/>
             </params>
         </method>
         <method name="Invalid_Generate_Key" api="generateKey" type="method" desc="Generates a key for the window manager">
@@ -3315,9 +3587,14 @@
                 <param tag="clientId" defaultValue="null" type="string"/>
             </params>
         </method>
+        <method name="Get_Screenshot" api="getScreenshot" type="method" desc="Captures a screenshot of the current display"/>
+        <method name="Start_VNC_Server" api="startVncServer" type="method" desc="Starts the VNC server"/>
+        <method name="Stop_VNC_Server" api="stopVncServer" type="method" desc="Stops the VNC server"/>
+
 
         <!-- Event Definitions -->
         <event name="Event_On_User_Inactivity" eventName="onUserInactivity" eventId="client.events.1" type="event" desc="Triggered when the user inactivity timer reaches the set interval"/>
+        <event name="Event_On_Screenshot_Complete" eventName="onScreenshotComplete" eventId="client.events.1" type="event" desc="Triggered when a screenshot is captured"/>
     </plugin>
 
     <!-- LifecycleManager Plugin Information -->
@@ -3525,10 +3802,24 @@
                 <param tag="version" defaultValue="null" type="string"/>
             </params>
         </method>
+        <method name="Download_Optional_Parameters" api="download" type="method" desc="Start downloading a file from a specified URL with custom options">
+            <params paramType="userGenerate" useMethodTag="download_optional_parameters">
+                <param tag="url" defaultValue="null" type="string"/>
+                <param tag="priority" defaultValue="null" type="bool"/>
+                <param tag="retries" defaultValue="null" type="int"/>
+                <param tag="rateLimit" defaultValue="null" type="int"/>
+            </params>
+        </method>
+        <method name="Rate_Limit" api="rateLimit" type="method" desc="RateLimit Set rate limiting for a specific download session">
+            <params>
+                <param tag="downloadId" defaultValue="null" type="string"/>
+                <param tag="rateLimit" defaultValue="null" type="int"/>
+            </params>
+        </method>
     </plugin>
 
-    <!-- PackageManager Plugin Information -->
-    <plugin pluginName="PackageManager" serviceName="org.rdk.PackageManagerRDKEMS" serviceVersion="1">
+    <!-- AppPackageManager Plugin Information -->
+    <plugin pluginName="AppPackageManager" serviceName="org.rdk.AppPackageManager" serviceVersion="1">
         <!-- Method Definitions -->
         <method name="List_Package_Info" api="listPackages" type="method" desc="Retrieves information about packages"/>
         <method name="Install_Package" api="install" type="method" desc="Installs a package">
@@ -3545,7 +3836,8 @@
                 <param tag="packageId" defaultValue="null" type="string"/>
             </params>
         </method>
-        <method name="Unlock_Package" api="unlock" type="method" desc="Unlocks a package">
+        <!-- The platform team confirmed that the documentation for the lock, unlock, and getLockedInfo APIs is incorrect therefore commented out -->
+        <!--method name="Unlock_Package" api="unlock" type="method" desc="Unlocks a package">
             <params>
                 <param tag="packageId" defaultValue="null" type="string"/>
                 <param tag="version" defaultValue="null" type="string"/>
@@ -3563,7 +3855,7 @@
                 <param tag="packageId" defaultValue="null" type="string"/>
                 <param tag="version" defaultValue="null" type="string"/>
             </params>
-        </method>
+        </method-->
         <method name="Package_State" api="packageState" type="method" desc="Retrieves the current state of a package">
             <params>
                 <param tag="packageId" defaultValue="null" type="string"/>
@@ -3599,6 +3891,10 @@
                 <param tag="forceInstall" defaultValue="null" type="int"/>
             </params>
         </method>
+        <method name="GetPreInstallState" api="getPreinstallState" type="method" desc="Retrieves the current state of the preinstall process"/>
+
+        <!-- Event Definitions -->
+        <event name="Event_On_AppInstallationStatus" eventName="onAppInstallationStatus" eventId="client.events.1" type="event" desc="Emitted when the installation of a preinstalled app succeeds or fails"/>
     </plugin>
 
     <!-- RuntimeManager Plugin Information -->
@@ -3663,5 +3959,196 @@
                 <param tag="state" defaultValue="null" type="string"/>
             </params>
         </method>
+    </plugin>
+
+    <!-- SystemAudioPlayer Plugin Information -->
+    <plugin pluginName="SystemAudioPlayer" serviceName="org.rdk.SystemAudioPlayer" serviceVersion="1">
+        <method name="Open_Player" api="open" type="method" desc="Opens a player instance and assigns a unique ID">
+            <params>
+               <param tag="audiotype" type="string" defaultValue="null"/>
+               <param tag="sourcetype" type="string" defaultValue="null"/>
+               <param tag="playmode" type="string" defaultValue="null"/>
+            </params>
+        </method>
+        <method name="Close_Player" api="close" type="method" desc="Closes the player for given session id">
+            <params>
+               <param tag="id" type="int"/>
+            </params>
+        </method>
+        <method name="Config_Player" api="config" type="method" desc="Configures playback for PCM sources">
+            <params paramKey="pcmconfig" paramType="userGenerate" useMethodTag="systemaudioplayer_config_params">
+               <param tag="id" type="int"/>
+               <param tag="format" type="string" defaultValue="null"/>
+               <param tag="rate" type="int" defaultValue="null"/>
+               <param tag="channels" type="int" defaultValue="null"/>
+               <param tag="layout" type="string" defaultValue="null"/>
+            </params>
+        </method>
+        <method name="Get_Player_Session_Id" api="getPlayerSessionId" type="method" desc="Gets session id from URL">
+            <params>
+               <param tag="url" type="string" defaultValue="null"/>
+            </params>
+        </method>
+        <method name="Is_Speaking" api="isspeaking" type="method" desc="Checks whether playback is in progress">
+            <params>
+               <param tag="id" type="int"/>
+            </params>
+        </method>
+        <method name="Play_Audio" api="play" type="method" desc="Plays audio on the specified player">
+            <params>
+               <param tag="id" type="int"/>
+               <param tag="url" type="string" defaultValue="null"/>
+            </params>
+        </method>
+        <method name="Pause_Audio" api="pause" type="method" desc="Pauses playback on the specified player">
+            <params>
+               <param tag="id" type="int"/>
+            </params>
+        </method>
+        <method name="Resume_Audio" api="resume" type="method" desc="Resumes playback on the specified player">
+            <params>
+               <param tag="id" type="int"/>
+            </params>
+        </method>
+        <method name="Set_Mixer_Levels" api="setMixerLevels" type="method" desc="Sets primary and player volume levels">
+            <params>
+               <param tag="id" type="int"/>
+               <param tag="primaryVolume" type="int"/>
+               <param tag="playerVolume" type="int"/>
+            </params>
+        </method>
+        <method name="Set_Smart_Vol_Control" api="setSmartVolControl" type="method" desc="Sets smart volume control parameters">
+            <params>
+               <param tag="id" type="int"/>
+               <param tag="enable" type="bool"/>
+               <param tag="playerAudioLevelThreshold" type="float"/>
+               <param tag="playerDetectTimeMs" type="int"/>
+               <param tag="playerHoldTimeMs" type="int"/>
+               <param tag="primaryDuckingPercent" type="int"/>
+            </params>
+        </method>
+        <method name="Stop_Audio" api="stop" type="method" desc="Stops audio playback">
+            <params>
+               <param tag="id" type="int"/>
+            </params>
+        </method>
+        <event name="Event_On_SAP_Events" eventName="onsapevents" eventId="client.events.1" type="event" desc="Triggered during playback for each player" />
+    </plugin>
+
+    <!-- PowerManager Plugin Information -->
+    <plugin pluginName="PowerManager" serviceName="org.rdk.PowerManager" serviceVersion="1">
+        <method name="Get_Power_State" api="getPowerState" type="method" desc="Get current power state">
+            <expectedValues>OFF,STANDBY,ON,LIGHT_SLEEP,DEEP_SLEEP</expectedValues>
+        </method>
+        <method name="Get_Power_State_Before_Reboot" api="getPowerStateBeforeReboot" type="method" desc="Get power state before reboot">
+            <expectedValues>OFF,STANDBY,ON,LIGHT_SLEEP,DEEP_SLEEP</expectedValues>
+        </method>
+        <method name="Get_Network_Standby_Mode" api="getNetworkStandbyMode" type="method" desc="Get the network standby mode">
+            <expectedValues>true,false</expectedValues>
+        </method>
+        <method name="Set_Network_Standby_Mode" api="setNetworkStandbyMode" type="property" desc="Set the network standby mode (write-only property)">
+            <params>
+                <param tag="standbyMode" type="bool"/>
+            </params>
+        </method>
+        <method name="Negative_Set_Network_Standby_Mode" api="setNetworkStandbyMode" type="property" desc="Set the network standby mode (write-only property)">
+            <params>
+                <param tag="standbyMode" type="string"/>
+            </params>
+        </method>
+        <method name="Get_Temperature_Thresholds" api="getTemperatureThresholds" type="method" desc="Get temperature thresholds (high and critical float values)"/>
+        <method name="Set_Temperature_Thresholds" api="setTemperatureThresholds" type="method" desc="Set temperature thresholds">
+            <params>
+                <param tag="high" type="float"/>
+                <param tag="critical" type="float"/>
+            </params>
+        </method>
+        <method name="Negative_Set_Temperature_Thresholds" api="setTemperatureThresholds" type="method" desc="Set temperature thresholds">
+            <params>
+                <param tag="high"/>
+                <param tag="critical" type="float"/>
+            </params>
+        </method>
+        <method name="Without_Critical_Set_Temperature_Thresholds" api="setTemperatureThresholds" type="method" desc="Set temperature thresholds">
+            <params>
+                <param tag="high" type="float"/>
+            </params>
+        </method>
+        <method name="Get_Thermal_State" api="getThermalState" type="method" desc="Get current thermal state (temperature)"/>
+        <method name="Get_Time_Since_Wakeup" api="getTimeSinceWakeup" type="method" desc="Get wakeup time in seconds since device transitioned to ON state"/>
+	    <method name="Get_Wakeup_Source_Config" api="getWakeupSourceConfig" type="method" desc="Get wakeup source configuration array">
+		<expectedValues>VOICE,PRESENCEDETECTED,BLUETOOTH,WIFI,IR,POWERKEY,TIMER,CEC,LAN,RF4CE</expectedValues>
+        </method>
+        <method name="Set_Wakeup_Source_Config" api="setWakeupSourceConfig" type="method" desc="Set wakeup source configuration">
+            <params>
+                <param tag="wakeupSource" type="string"/>
+                <param tag="enabled" type="bool"/>
+            </params>
+        </method>
+        <method name="Without_Enabled_Set_Wakeup_Source_Config" api="setWakeupSourceConfig" type="method" desc="Set wakeup source configuration">
+            <params>
+                <param tag="wakeupSource" type="string"/>
+            </params>
+        </method>
+        <method name="Set_Power_State" api="setPowerState" type="method" desc="Set power state">
+            <params>
+                <param tag="powerState" type="string"/>
+                <param tag="reason" type="string"/>
+            </params>
+        </method>
+        <method name="Negative_Set_Power_State" api="setPowerState" type="method" desc="Set power state">
+            <params>
+                <param tag="powerState" type="int"/>
+                <param tag="reason" type="string"/>
+            </params>
+        </method>
+        <method name="Add_Power_Mode_PreChange_Client" api="addPowerModePreChangeClient" type="method" desc="Register a client to engage in power mode state changes">
+            <params>
+                <param tag="clientName" type="string" defaultValue="TDKClient"/>
+            </params>
+        </method>
+        <method name="Remove_Power_Mode_PreChange_Client" api="removePowerModePreChangeClient" type="method" desc="Remove a registered client from power mode pre-change operations">
+            <params>
+                <param tag="clientId" type="int" defaultValue="0"/>
+            </params>
+            <expectedValues>null</expectedValues>
+        </method>
+        <method name="Power_Mode_PreChange_Complete" api="powerModePreChangeComplete" type="method" desc="Signal pre power mode handling complete for given client and transaction">
+            <params>
+                <param tag="clientId" type="int" defaultValue="0"/>
+                <param tag="transactionId" type="int" defaultValue="0"/>
+            </params>
+            <expectedValues>null</expectedValues>
+        </method>
+        <method name="Delay_Power_Mode_Change_By" api="delayPowerModeChangeBy" type="method" desc="Delay power mode change by given time in seconds">
+            <params>
+                <param tag="clientId" type="int" defaultValue="0"/>
+                <param tag="transactionId" type="int" defaultValue="0"/>
+                <param tag="delayPeriod" type="int" defaultValue="5"/>
+            </params>
+            <expectedValues>null</expectedValues>
+        </method>
+        <method name="Reboot" api="reboot" type="method" desc="Reboot the device">
+            <params>
+                <param tag="rebootRequestor" type="string" defaultValue="TDK"/>
+                <param tag="rebootReasonCustom" type="string" defaultValue="TDKAPITest"/>
+                <param tag="rebootReasonOther" type="string" defaultValue="TDK API Validation"/>
+            </params>
+        </method>
+        <method name="Get_Last_Wakeup_Key_Code" api="getLastWakeupKeyCode" type="property" desc="Get the key code used for wakeup (read-only property)"/>
+        <method name="Get_Last_Wakeup_Reason" api="getLastWakeupReason" type="property" desc="Get last wakeup reason (read-only property)">
+            <expectedValues>IR,BLUETOOTH,RF4CE,GPIO,LAN,WIFI,TIMER,FRONTPANEL,WATCHDOG,SOFTWARERESET,THERMALRESET,WARMRESET,COLDBOOT,STR_AUTH_FAIL,CEC,PRESENCE,VOICE</expectedValues>
+        </method>
+        <method name="Get_Overtemp_Grace_Interval" api="getOvertempGraceInterval" type="property" desc="Get temperature grace interval (read-only property)"/>
+        <method name="Set_Overtemp_Grace_Interval" api="setOvertempGraceInterval" type="property" desc="Set temperature grace interval (write-only property)">
+            <params>
+                <param tag="graceInterval" type="int"/>
+            </params>
+        </method>
+        <event name="Event_On_PowerMode_Changed" eventName="onPowerModeChanged" eventId="client.events.1" type="event" desc="Fired when power mode changes"/>
+        <event name="Event_On_PowerMode_PreChange" eventName="onPowerModePreChange" eventId="client.events.1" type="event" desc="Fired before power mode changes"/>
+        <event name="Event_On_NetworkStandbyMode_Changed" eventName="onNetworkStandbyModeChanged" eventId="client.events.1" type="event" desc="Fired when network standby mode changes"/>
+        <event name="Event_On_Reboot_Begin" eventName="onRebootBegin" eventId="client.events.1" type="event" desc="Fired when a reboot begins"/>
+        <event name="Event_On_ThermalMode_Changed" eventName="onThermalModeChanged" eventId="client.events.1" type="event" desc="Fired when thermal mode changes"/>
     </plugin>
 </thunderPlugins>

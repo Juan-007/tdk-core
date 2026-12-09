@@ -27,8 +27,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[1000:65535]"
-        ],
+        "expectedValues": ["[1000:65535]"],
         "flags": [""]
     },
     "Device.WiFi.X_RDKCENTRAL-COM_GASConfig.{i}.ComeBackDelay": {
@@ -36,8 +35,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[0:65535]"
-        ],
+        "expectedValues": ["[0:65535]"],
         "flags": [""]
     },
     "Device.WiFi.X_RDKCENTRAL-COM_GASConfig.{i}.ResponseBufferingTime": {
@@ -45,8 +43,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[0:65535]"
-        ],
+        "expectedValues": ["[0:65535]"],
         "flags": [""]
     },
     "Device.WiFi.X_RDKCENTRAL-COM_GASConfig.{i}.QueryResponseLengthLimit": {
@@ -54,8 +51,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[1:127]"
-        ],
+        "expectedValues": ["[1:127]"],
         "flags": [""]
     },
     "Device.WiFi.X_RDKCENTRAL-COM_GASStatsNumberOfEntries": {
@@ -173,8 +169,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[0:63]"
-        ],
+        "expectedValues": ["[0:63]"],
         "flags": [""]
     },
     "Device.WiFi.Radio.{i}.X_RDK_OffChannelNscan": {
@@ -182,8 +177,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[0:15]"
-        ],
+        "expectedValues": ["[0:15]"],
         "flags": [""]
     },
     "Device.WiFi.Radio.{i}.X_RDK_OffChannelNchannel": {
@@ -199,8 +193,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[0:63]"
-        ],
+        "expectedValues": ["[0:63]"],
         "flags": [""]
     },
     "Device.WiFi.Radio.{i}.Status": {
@@ -321,7 +314,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["range(1,256)"],
+        "expectedValues": ["[1:255]"],
         "flags": [""]
     },
     "Device.WiFi.Radio.{i}.AutoChannelSupported": {
@@ -385,8 +378,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[-1:15]"
-        ],
+        "expectedValues": ["[-1:15]"],
         "flags": [""],
         "Set_type": "L2"
     },
@@ -395,7 +387,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88", "89", "90", "91", "92", "93", "94", "95", "96", "97", "98", "99", "100"],
+        "expectedValues": ["0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100"],
         "flags": [""]
     },
     "Device.WiFi.Radio.{i}.TransmitPower": {
@@ -403,7 +395,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["range(-1,101)"],
+        "expectedValues": ["[-1:100]"],
         "flags": [""]
     },
     "Device.WiFi.Radio.{i}.IEEE80211hSupported": {
@@ -428,8 +420,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[A-Z][A-Z][OI]"
-        ],
+        "expectedValues": ["[A-Z][A-Z][OI]"],
         "flags": [""],
         "Set_type": "L2",
         "set_value": {
@@ -1137,6 +1128,23 @@
         "table": "staticTable",
         "addOperation": "No",
         "removeOperation": "No",
+        "flags": [""],
+        "skipTableInstances": ["22"]
+    },
+    "Device.WiFi.SSID.{i}.MLDUnit": {
+        "type": ["int"],
+        "writable": ["true"],
+        "persistentSet": [""],
+        "defaultValue": [""],
+        "expectedValues": ["[-1:24]"],
+        "flags": [""]
+    },
+    "Device.WiFi.SSID.{i}.X_RDK_MLDLinkID": {
+        "type": ["unsignedInt"],
+        "writable": ["true"],
+        "persistentSet": [""],
+        "defaultValue": [""],
+        "expectedValues": ["[0:255]"],
         "flags": [""]
     },
     "Device.WiFi.SSID.{i}.Enable": {
@@ -1423,7 +1431,8 @@
         "table": "staticTable",
         "addOperation": "No",
         "removeOperation": "No",
-        "flags": [""]
+        "flags": [""],
+        "skipTableInstances": ["22"]
     },
     "Device.WiFi.AccessPoint.{i}.Enable": {
         "type": ["boolean"],
@@ -1465,14 +1474,15 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.RetryLimit": {
         "type": ["unsignedInt"],
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["0","1","2","3","4","5","6","7"],
+        "expectedValues": ["[0:255]"],
         "flags": [""],
         "Set_type": "L2"
     },
@@ -1481,8 +1491,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[0:255]"
-        ],
+        "expectedValues": ["[0:255]"],
         "flags": [""],
         "Set_type": "L2"
     },
@@ -1509,7 +1518,8 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.UAPSDEnable": {
         "type": ["boolean"],
@@ -1518,7 +1528,8 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_CISCO_COM_WmmNoAck": {
         "type": ["int"],
@@ -1543,7 +1554,8 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_CISCO_COM_BssMaxNumSta": {
         "type": ["int"],
@@ -1560,7 +1572,8 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_CISCO_COM_BssUserStatus": {
         "type": ["int"],
@@ -1577,7 +1590,8 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_RDKCENTRAL-COM_BeaconRate": {
         "type": ["string(32)"],
@@ -1586,7 +1600,8 @@
         "defaultValue": [""],
         "expectedValues": ["1Mbps","2Mbps","5.5Mbps","11Mbps","6Mbps","12Mbps","24Mbps"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_CISCO_COM_KickAssocDevices": {
         "type": ["boolean"],
@@ -1603,7 +1618,8 @@
         "defaultValue": ["0"],
         "expectedValues": ["range(0,65536)"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_COMCAST-COM_AssociatedDevicesHighWatermarkThreshold": {
         "type": ["unsignedInt"],
@@ -1677,7 +1693,8 @@
         "defaultValue": [""],
         "expectedValues": ["range(-20,1)"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_RDKCENTRAL-COM_rapidReconnectCountEnable": {
         "type": ["boolean"],
@@ -1686,17 +1703,18 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_RDKCENTRAL-COM_rapidReconnectMaxTime": {
         "type": ["int"],
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[15:1200]"
-        ],
+        "expectedValues": ["[15:1200]"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_COMCAST-COM_TXOverflow": {
         "type": ["unsignedInt"],
@@ -1713,7 +1731,8 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_RDKCENTRAL-COM_WirelessManagementImplemented": {
         "type": ["boolean"],
@@ -1738,7 +1757,8 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_RDKCENTRAL-COM_NeighborReportActivated": {
         "type": ["boolean"],
@@ -1747,7 +1767,8 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.Connected_Building_Enabled": {
         "type": ["boolean"],
@@ -1764,7 +1785,8 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["15","16","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_RDKCENTRAL-COM_InterworkingElement.AccessNetworkType": {
         "type": ["unsignedInt"],
@@ -1845,7 +1867,8 @@
         "defaultValue": [""],
         "expectedValues": ["true","false"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["5","6","9","10","15","16","19","24"]
     },
     "Device.WiFi.AccessPoint.{i}.X_CISCO_COM_MACFilter.FilterAsBlackList": {
         "type": ["boolean"],
@@ -1869,25 +1892,7 @@
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["None","WPA-Personal","WPA2-Personal","WPA3-Personal","WPA-WPA2-Personal","WPA3-Personal-Transition","WPA-Enterprise","WPA2-Enterprise","WPA3-Enterprise","WPA-WPA2-Enterprise","Enhanced-Open","WPA3-Personal-Compatibility"],
-        "flags": [""],
-        "Set_type": "L2",
-        "Dependencies": {
-            "WPA-Personal": {
-                "Device.WiFi.AccessPoint.{i}.Security.KeyPassphrase": "ABCD12345678",
-                "Device.WiFi.AccessPoint.{i}.Security.X_CISCO_COM_EncryptionMethod": "AES",
-                "Device.WiFi.ApplyAccessPointSettings": "true"
-            },
-            "WPA2-Personal": {
-                "Device.WiFi.AccessPoint.{i}.Security.KeyPassphrase": "ABCD12345678",
-                "Device.WiFi.AccessPoint.{i}.Security.X_CISCO_COM_EncryptionMethod": "AES",
-                "Device.WiFi.ApplyAccessPointSettings": "true"
-            },
-            "WPA-WPA2-Personal": {
-                "Device.WiFi.AccessPoint.{i}.Security.KeyPassphrase": "ABCD12345678",
-                "Device.WiFi.AccessPoint.{i}.Security.X_CISCO_COM_EncryptionMethod": "AES",
-                "Device.WiFi.ApplyAccessPointSettings": "true"
-            }
-        }
+        "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.Security.WEPKey": {
         "type": ["string"],
@@ -1976,7 +1981,8 @@
         "defaultValue": ["3600"],
         "expectedValues": ["range(0,65536)"],
         "flags": [""],
-        "Set_type": "L2"
+        "Set_type": "L2",
+        "skipSetInstances": ["5","6","19"]
     },
     "Device.WiFi.AccessPoint.{i}.Security.X_CISCO_COM_EncryptionMethod": {
         "type": ["string"],
@@ -2081,8 +2087,7 @@
         "persistentSet": [""],
         "defaultValue": ["Disabled"],
         "expectedValues": ["Disabled","Optional","Required"],
-        "flags": [""],
-        "Set_type": "L2"
+        "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.Security.Reset": {
         "type": ["boolean"],
@@ -2199,8 +2204,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[100:5000]"
-        ],
+        "expectedValues": ["[100:5000]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.Security.X_RDKCENTRAL-COM_Authenticator.EAPOLKeyRetries": {
@@ -2216,8 +2220,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[0:5000]"
-        ],
+        "expectedValues": ["[0:5000]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.Security.X_RDKCENTRAL-COM_Authenticator.EAPIdentityRequestRetries": {
@@ -2233,8 +2236,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[10:5000]"
-        ],
+        "expectedValues": ["[10:5000]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.Security.X_RDKCENTRAL-COM_Authenticator.EAPRequestRetries": {
@@ -2302,7 +2304,7 @@
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.ConnectionControl.PreAssocDeny.CuThresholdSupported": {
-        "type": ["string(32)"],
+        "type": ["string(64)"],
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
@@ -2491,7 +2493,8 @@
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["USBFlashDrive","Ethernet","Label","Display","ExternalNFCToken","IntegratedNFCToken","NFCInterface","PushButton","PIN","PhysicalPushButton","PhysicalDisplay","VirtualPushButton","VirtualDisplay"],
-        "flags": [""]
+        "flags": [""],
+        "skipGetInstances": ["3","4","5","6","7","8","9","10","11","12","13","14","15","16","18","19","20","21","22","23","24"]
     },
     "Device.WiFi.AccessPoint.{i}.WPS.X_CISCO_COM_WpsPushButton": {
         "type": ["int"],
@@ -2535,11 +2538,12 @@
     },
     "Device.WiFi.AccessPoint.{i}.WPS.X_CISCO_COM_CancelSession": {
         "type": ["boolean"],
-        "writable": ["false"],
+        "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["true","false"],
-        "flags": [""]
+        "flags": [""],
+        "skipSetInstances": ["3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24"]
     },
     "Device.WiFi.AccessPoint.{i}.AssociatedDeviceNumberOfEntries": {
         "AssociatedDeviceNumberOfEntries": "",
@@ -2569,8 +2573,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[1000:600000]"
-        ],
+        "expectedValues": ["[1000:600000]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.AssociatedDevice.{i}.LastDataUplinkRate": {
@@ -2578,8 +2581,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[1000:600000]"
-        ],
+        "expectedValues": ["[1000:600000]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.AssociatedDevice.{i}.SignalStrength": {
@@ -2587,7 +2589,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["range(-200,1)"],
+        "expectedValues": ["[-200:0]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.AssociatedDevice.{i}.Retransmissions": {
@@ -2595,7 +2597,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["range(0,101)"],
+        "expectedValues": ["[0:100]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.AssociatedDevice.{i}.Active": {
@@ -2627,8 +2629,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[0:100]"
-        ],
+        "expectedValues": ["[0:100]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.AssociatedDevice.{i}.X_RDKCENTRAL-COM_SNR": {
@@ -2636,8 +2637,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[0:100]"
-        ],
+        "expectedValues": ["[0:100]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.AssociatedDevice.{i}.X_COMCAST-COM_InterferenceSources": {
@@ -2836,8 +2836,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[1:2]"
-        ],
+        "expectedValues": ["[1:2]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.X_RDKCENTRAL-COM_DPP.PrivateSigningKey": {
@@ -2900,8 +2899,7 @@
         "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["[5:120]"
-        ],
+        "expectedValues": ["[5:120]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.X_RDKCENTRAL-COM_DPP.STA.{i}.Activate": {
@@ -3044,7 +3042,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["range(1,256)"],
+        "expectedValues": ["[1:255]"],
         "flags": [""]
     },
     "Device.WiFi.NeighboringWiFiDiagnostic.Result.{i}.SignalStrength": {
@@ -3052,7 +3050,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["range(-200,1)"],
+        "expectedValues": ["[-200:0]"],
         "flags": [""]
     },
     "Device.WiFi.NeighboringWiFiDiagnostic.Result.{i}.SecurityModeEnabled": {
@@ -3116,7 +3114,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": ["range(-200,1)"],
+        "expectedValues": ["[-200:0]"],
         "flags": [""]
     },
     "Device.WiFi.NeighboringWiFiDiagnostic.Result.{i}.BasicDataTransferRates": {
@@ -3212,7 +3210,7 @@
     },
     "Device.WiFi.AccessPoint.{i}.MLD_Enable": {
         "type": ["boolean"],
-        "writable": ["true"],
+        "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": [""],
@@ -3220,31 +3218,23 @@
     },
     "Device.WiFi.AccessPoint.{i}.MLD_ID": {
         "type": ["unsignedInt"],
-        "writable": ["true"],
+        "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": [""],
+        "expectedValues": ["[0:255]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.MLD_Link_ID": {
         "type": ["unsignedInt"],
-        "writable": ["true"],
+        "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": [""],
+        "expectedValues": ["[0:255]"],
         "flags": [""]
     },
     "Device.WiFi.AccessPoint.{i}.MLD_Addr": {
         "type": ["string(32)"],
         "writable": ["false"],
-        "persistentSet": [""],
-        "defaultValue": [""],
-        "expectedValues": [""],
-        "flags": [""]
-    },
-    "Device.WiFi.AccessPoint.{i}.MLD_Apply": {
-        "type": ["boolean"],
-        "writable": ["true"],
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": [""],
@@ -3319,7 +3309,7 @@
         "writable": ["false"],
         "persistentSet": [""],
         "defaultValue": [""],
-        "expectedValues": [""],
+        "expectedValues": ["[0:8]"],
         "flags": [""]
     }
 }

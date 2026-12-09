@@ -112,11 +112,11 @@ if "SUCCESS" in result.upper():
     #Set binary name
     binaryName = DeviceSettings_binaryName
     #Set TestCase Config
-    binaryConfig = Audio_binaryConfig
+    binaryConfig = Audio_SOURCE_binaryConfig if "SOURCE" in DEVICE_TYPE.upper() else Audio_SINK_binaryConfig
     #Set Custom List of TestCases
     testCaseList = Audio_L1_List
     #Set basepath of test
-    basePath = VTS_Binary_basePath + DeviceSettings_basePath
+    basePath =  DeviceSettings_basePath
 
     #Configuring plugin name
     words = module.split()
@@ -133,7 +133,7 @@ if "SUCCESS" in result.upper():
             print("####################################################################################")
 
             binaryPath = "cd " + basePath + " ; ./" + binaryName + " -p " + binaryConfig
-            executionSummary = runTest(binaryPath, module, testcaseID, testList, testCaseList)
+            executionSummary = runTest(binaryPath, module, testcaseID, testList, testCaseList, binaryConfig=binaryConfig)
     
             executePostRequisites()
 

@@ -19,6 +19,7 @@
 
 import time
 import os
+import json
 import inspect
 import importlib
 import configparser
@@ -33,6 +34,38 @@ deviceIP=""
 devicePort=""
 deviceName=""
 deviceType=""
+logged_config_files = set()
+
+MEDIA_STEP_DESCRIPTIONS = {
+    "rdkv_media_pre_requisites": "Prepare media test prerequisites",
+    "rdkv_media_test": "Validate media playback operation",
+    "rdkv_media_post_requisites": "Clean up media test prerequisites",
+    "rdkv_media_getProcCheckInfo": "Read media process-validation configuration",
+    "rdkv_media_checkProcEntry": "Validate media player process status",
+    "rdkservice_getPluginStatus": "Verify media plugin status",
+    "rdkservice_setPluginStatus": "Set media plugin status",
+    "rdkservice_setValue": "Configure media device value",
+    "rdkv_media_readUIData": "Read media data from UI",
+}
+
+
+def log_device_config_file(config_file):
+    if config_file not in logged_config_files:
+        print("[INFO]: Using Device config file: %s" % config_file)
+        logged_config_files.add(config_file)
+
+
+def get_step_description(method, params):
+    description = MEDIA_STEP_DESCRIPTIONS.get(method, method)
+    if method in ("rdkservice_getPluginStatus", "rdkservice_setPluginStatus"):
+        plugin = params.get("plugin")
+        if plugin:
+            description = "%s: %s" % (description, plugin)
+    elif method == "rdkservice_setValue":
+        device_method = params.get("method")
+        if device_method:
+            description = "%s: %s" % (description, device_method)
+    return description
 
 #METHODS
 #---------------------------------------------------------------
@@ -62,17 +95,19 @@ def rdkv_media_post_requisites():
 def getDeviceConfigFile(basePath):
     deviceConfigFile=""
     status ="SUCCESS"
-    configPath = basePath + "/"   + "fileStore/tdkvRDKServiceConfig"
+    configPath = os.path.join(
+        os.path.normpath(basePath), "fileStore", "tdkvRDKServiceConfig"
+    )
     deviceNameConfigFile = configPath + "/" + deviceName + ".config"
     deviceTypeConfigFile = configPath + "/" + deviceType + ".config"
     # Check whether device / platform config files required for
     # executing the test are present
     if os.path.exists(deviceNameConfigFile) == True:
         deviceConfigFile = deviceNameConfigFile
-        print("[INFO]: Using Device config file: %s" %(deviceNameConfigFile))
+        log_device_config_file(deviceNameConfigFile)
     elif os.path.exists(deviceTypeConfigFile) == True:
         deviceConfigFile = deviceTypeConfigFile
-        print("[INFO]: Using Device config file: %s" %(deviceTypeConfigFile))
+        log_device_config_file(deviceTypeConfigFile)
     else:
         status = "FAILURE"
         print("[ERROR]: No Device config file found : %s or %s" %(deviceNameConfigFile,deviceTypeConfigFile))
@@ -195,3 +230,21 @@ def rdkv_media_readUIData(elementExpandXpath,dataXpath,count):
         ui_data = "Unable to get the data from the web UI"
         driver.quit()
     return ui_data
+
+#---------------------------------------------------------------------------------------------
+# Function to set the PersistentStore value 'MVS:lightningURL' via JSON-RPC using curl command
+#---------------------------------------------------------------------------------------------
+def setPS_value(video_test_url):
+    # Format the lightning URL to escape special characters
+    url_str = json.dumps(video_test_url) if isinstance(video_test_url, list) else video_test_url
+    lightning_url = url_str.replace("\\", "\\\\").replace('"', '\\"')
+    device_url = f"http://{deviceIP}:{devicePort}/jsonrpc"
+    payload = ('{"jsonrpc":"2.0","id":1,''"method":"org.rdk.PersistentStore.setValue",''"params":{''"namespace":"MVS",''"key":"lightningURL",'f'"value":"{lightning_url}"''}}')
+    curl_command = ["curl", "-H", "Content-Type: application/json", "-d", payload, device_url]
+    print("\nSetting the value of lightningURL in PersistentStore: ", curl_command)
+    try:
+        result = subprocess.run(curl_command, capture_output=True, text=True, timeout=30)
+        return result.stdout
+    except Exception as e:
+        print("Failed to set the PersistentStore value: ", e)
+        return None

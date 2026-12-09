@@ -62,25 +62,25 @@
         </prerequisite>
 
         <!-- PluginPreRequisite 3 -->
-        <prerequisite requisiteId="3" requisiteName="Activate_PackageManagerRDKEMS_Plugin">
+        <prerequisite requisiteId="3" requisiteName="Activate_AppPackageManager_Plugin">
             <testStep testStepId="1" name="Check_PluginActive_Status" method="Get_Plugin_Status" saveResult="true" pluginName="Controller">
                 <params>
-                    <param tag="plugin" value="org.rdk.PackageManagerRDKEMS" indexOnly="true"/>
+                    <param tag="plugin" value="org.rdk.AppPackageManager" indexOnly="true"/>
                 </params>
-                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.PackageManagerRDKEMS"/>
+                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.AppPackageManager"/>
             </testStep>
             <testStep testStepId="2" name="Activate_Plugin" method="Activate_Plugin" pluginName="Controller">
-                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.PackageManagerRDKEMS"/>
+                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.AppPackageManager"/>
                 <params>
-                    <param tag="callsign" value="org.rdk.PackageManagerRDKEMS"/>
+                    <param tag="callsign" value="org.rdk.AppPackageManager"/>
                 </params>
             </testStep>
             <testStep testStepId="3" name="Check_PluginActive_Status" method="Get_Plugin_Status" pluginName="Controller">
-                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.PackageManagerRDKEMS"/>
+                <conditionalExecution enable="true" Id="1" useMethodTag="controller_get_plugin_state" arguments="isDeactivated,org.rdk.AppPackageManager"/>
                 <params>
-                    <param tag="plugin" value="org.rdk.PackageManagerRDKEMS" indexOnly="true"/>
+                    <param tag="plugin" value="org.rdk.AppPackageManager" indexOnly="true"/>
                 </params>
-                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.PackageManagerRDKEMS" expectedValues="activated"/>
+                <resultGeneration useMethodTag="controller_get_plugin_state" arguments="check_status,org.rdk.AppPackageManager" expectedValues="activated"/>
             </testStep>
         </prerequisite>
         
@@ -132,17 +132,17 @@
 
         <!-- PluginPreRequisite 6 -->
         <prerequisite requisiteId="6" requisiteName="Check_Existing_Package_Before_Install">
-            <testStep testStepId="1" name="Check_Existing_Package" method="List_Package_Info" pluginName="PackageManager" saveResult="true">
-                <resultGeneration useMethodTag="packagemanager_list_packages">
+            <testStep testStepId="1" name="Check_Existing_Package" method="List_Package_Info" pluginName="AppPackageManager" saveResult="true">
+                <resultGeneration useMethodTag="app_packagemanager_list_packages">
                     <arguments value="exceptional_cases" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </resultGeneration>
             </testStep>
-            <testStep testStepId="2" name="Uninstall_Existing_Package" method="Uninstall_Package" pluginName="PackageManager" delay="10">
-                <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+            <testStep testStepId="2" name="Uninstall_Existing_Package" method="Uninstall_Package" pluginName="AppPackageManager" delay="10">
+                <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                 <params>
                     <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </params>
-                <resultGeneration useMethodTag="packagemanager_null_result_validation" arguments="empty_result_validation"/>
+                <resultGeneration useMethodTag="app_packagemanager_null_result_validation" arguments="empty_result_validation"/>
             </testStep>
             <testStep testStepId="3" name="Download_ValidParameters" method="Download_Package" pluginName="DownloadManager" saveResult="true" delay="5">
                 <params>
@@ -161,7 +161,7 @@
                     <expectedValues useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_MD5SUM_VALUE"/>
                 </resultGeneration>
             </testStep>
-            <testStep testStepId="6" name="Install" method="Install_Package" pluginName="PackageManager" delay="3">
+            <testStep testStepId="6" name="Install" method="Install_Package" pluginName="AppPackageManager" delay="3">
                 <params>
                     <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     <param tag="version" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_VERSION"/>
@@ -169,10 +169,10 @@
                     <param tag="name" useConfigFile="true" key="PACKAGEMANAGER_ADDITIONALMETADATA_NAME"/>
                     <param tag="value" useConfigFile="true" key="PACKAGEMANAGER_ADDITIONALMETADATA_VALUE"/>
                 </params>
-                <resultGeneration useMethodTag="packagemanager_null_result_validation"/>
+                <resultGeneration useMethodTag="app_packagemanager_null_result_validation"/>
             </testStep>
-            <testStep testStepId="7" name="Verify_Installed_Package" method="List_Package_Info" pluginName="PackageManager" delay="5">
-                <resultGeneration useMethodTag="packagemanager_check_install_package">
+            <testStep testStepId="7" name="Verify_Installed_Package" method="List_Package_Info" pluginName="AppPackageManager" delay="5">
+                <resultGeneration useMethodTag="app_packagemanager_check_install_package">
                     <expectedValues useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </resultGeneration>
             </testStep>
@@ -180,7 +180,7 @@
     </pluginPreRequisite>
 
     <!-- TestCase 01 -->
-    <testCase testCaseId="LCM_01" testCaseName="Verify_AppReady_Valid_AppId" desc="Verify appReady with a valid appId string">
+    <testCase testCaseId="LCM_01" testCaseName="LifecycleManager_AppReady_Valid_AppId" desc="Verify appReady with a valid appId string">
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Launch_Application">
@@ -190,16 +190,14 @@
                     </resultGeneration>
                 </testStep>
                 <testStep testStepId="2" name="Launch_App_Valid_Params" method="Launch_App" pluginName="AppManager" delay="3">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status" arguments="launch_app"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status" arguments="launch_app"/>
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                        <param tag="intent" value=""/>
-                        <param tag="launchArgs" value=""/>
                     </params>
                     <resultGeneration useMethodTag="appmanager_null_result_validation"/>
                 </testStep>
                 <testStep testStepId="3" name="Check_App_Launched" method="Get_Loaded_Apps" pluginName="AppManager" delay="8">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status" arguments="launch_app"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status" arguments="launch_app"/>
                     <resultGeneration useMethodTag="appmanager_check_loaded_apps" arguments="check_loaded_app">
                         <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </resultGeneration>
@@ -227,7 +225,7 @@
     </testCase>
 
     <!-- TestCase 02 -->
-    <testCase testCaseId="LCM_02" testCaseName="Verify_AppReady_Empty_AppId" desc="Verify appReady with an empty appId string">
+    <testCase testCaseId="LCM_02" testCaseName="LifecycleManager_AppReady_Empty_AppId" desc="Verify appReady with an empty appId string">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_AppReady" method="App_Ready">
             <params>
@@ -238,7 +236,7 @@
     </testCase>
 
     <!-- TestCase 03 -->
-    <testCase testCaseId="LCM_03" testCaseName="Verify_AppReady_Numeric_AppId" desc="Verify appReady with a numeric value for appId">
+    <testCase testCaseId="LCM_03" testCaseName="LifecycleManager_AppReady_Numeric_AppId" desc="Verify appReady with a numeric value for appId">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_AppReady" method="Numeric_App_Ready">
             <params>
@@ -249,7 +247,7 @@
     </testCase>
 
     <!-- TestCase 04 -->
-    <testCase testCaseId="LCM_04" testCaseName="Verify_AppReady_Special_Char_AppId" desc="Verify appReady with a special character string as appId.">
+    <testCase testCaseId="LCM_04" testCaseName="LifecycleManager_AppReady_Special_Char_AppId" desc="Verify appReady with a special character string as appId.">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_AppReady_Special_Char" method="App_Ready">
             <params>
@@ -260,7 +258,7 @@
     </testCase>
 
     <!-- TestCase 05 -->
-    <testCase testCaseId="LCM_05" testCaseName="Verify_AppReady_Long_String_AppId" desc="Verify appReady with a very long string as appId.">
+    <testCase testCaseId="LCM_05" testCaseName="LifecycleManager_AppReady_Long_String_AppId" desc="Verify appReady with a very long string as appId.">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_AppReady_Long_String" method="App_Ready">
             <params>
@@ -271,7 +269,7 @@
     </testCase>
 
     <!-- TestCase 06 -->
-    <testCase testCaseId="LCM_06" testCaseName="LifecycleManager_Verify_AppReady_Boolean_AppId" desc="Verify appReady with a boolean value for appId">
+    <testCase testCaseId="LCM_06" testCaseName="LifecycleManager_AppReady_Boolean_AppId" desc="Verify appReady with a boolean value for appId">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_AppReady_Boolean_AppId" method="Boolean_App_Ready">
             <params>
@@ -282,7 +280,7 @@
     </testCase>
 
     <!-- TestCase 07 -->
-    <testCase testCaseId="LCM_07" testCaseName="LifecycleManager_Verify_AppReady_Without_Parameters" desc="Verify appReady without any parameters">
+    <testCase testCaseId="LCM_07" testCaseName="LifecycleManager_AppReady_Without_Parameters" desc="Verify appReady without any parameters">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Verify_AppReady_No_Params" method="App_Ready">
             <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
@@ -290,26 +288,24 @@
     </testCase>
 
     <!-- TestCase 08 -->
-    <testCase testCaseId="LCM_08" testCaseName="CloseApp_Valid_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with valid appId and USER_EXIT closeReason">
+    <testCase testCaseId="LCM_08" testCaseName="LifecycleManager_CloseApp_Valid_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with valid appId and USER_EXIT closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Launch_Application">
-                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" pluginName="AppManager" delay="3" saveResult="true">
                     <resultGeneration useMethodTag="appmanager_check_loaded_apps">
                         <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </resultGeneration>
                 </testStep>
                 <testStep testStepId="2" name="Launch_App_Valid_Params" method="Launch_App" pluginName="AppManager" delay="3">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status" arguments="launch_app"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status" arguments="launch_app"/>
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                        <param tag="intent" value=""/>
-                        <param tag="launchArgs" value=""/>
                     </params>
                     <resultGeneration useMethodTag="appmanager_null_result_validation"/>
                 </testStep>
                 <testStep testStepId="3" name="Check_App_Launched" method="Get_Loaded_Apps" pluginName="AppManager" delay="8">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status" arguments="launch_app"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status" arguments="launch_app"/>
                     <resultGeneration useMethodTag="appmanager_check_loaded_apps" arguments="check_loaded_app">
                         <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </resultGeneration>
@@ -327,26 +323,24 @@
     </testCase>
 
     <!-- TestCase 09 -->
-    <testCase testCaseId="LCM_09" testCaseName="CloseApp_Valid_AppId_ERROR_CloseReason" desc="Verify closeApp with valid appId and ERROR closeReason">
+    <testCase testCaseId="LCM_09" testCaseName="LifecycleManager_CloseApp_Valid_AppId_ERROR_CloseReason" desc="Verify closeApp with valid appId and ERROR closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testCasePreRequisite>
             <prerequisite requisiteId="1" requisiteName="Launch_Application">
-                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
+                <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" pluginName="AppManager" delay="3" saveResult="true">
                     <resultGeneration useMethodTag="appmanager_check_loaded_apps">
                         <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </resultGeneration>
                 </testStep>
                 <testStep testStepId="2" name="Launch_App_Valid_Params" method="Launch_App" pluginName="AppManager" delay="3">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status" arguments="launch_app"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status" arguments="launch_app"/>
                     <params>
                         <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
-                        <param tag="intent" value=""/>
-                        <param tag="launchArgs" value=""/>
                     </params>
                     <resultGeneration useMethodTag="appmanager_null_result_validation"/>
                 </testStep>
                 <testStep testStepId="3" name="Check_App_Launched" method="Get_Loaded_Apps" pluginName="AppManager" delay="8">
-                    <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status" arguments="launch_app"/>
+                    <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status" arguments="launch_app"/>
                     <resultGeneration useMethodTag="appmanager_check_loaded_apps" arguments="check_loaded_app">
                         <expectedValues value="APP_STATE_ACTIVE" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                     </resultGeneration>
@@ -363,8 +357,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 12 -->
-    <testCase testCaseId="LCM_12" testCaseName="CloseApp_ValidAppId_EmptyCloseReason" desc="Verify closeApp with valid appId and empty closeReason">
+    <!-- TestCase 10 -->
+    <testCase testCaseId="LCM_10" testCaseName="LifecycleManager_CloseApp_ValidAppId_EmptyCloseReason" desc="Verify closeApp with valid appId and empty closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_ValidAppId_EmptyCloseReason" method="Close_App">
             <params>
@@ -375,8 +369,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 13 -->
-    <testCase testCaseId="LCM_13" testCaseName="CloseApp_Empty_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with empty appId and USER_EXIT closeReason">
+    <!-- TestCase 11 -->
+    <testCase testCaseId="LCM_11" testCaseName="LifecycleManager_CloseApp_Empty_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with empty appId and USER_EXIT closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Empty_AppId" method="Close_App">
             <params>
@@ -387,8 +381,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 14 -->
-    <testCase testCaseId="LCM_14" testCaseName="CloseApp_Empty_AppId_ERROR_CloseReason" desc="Verify closeApp with empty appId and ERROR closeReason">
+    <!-- TestCase 12 -->
+    <testCase testCaseId="LCM_12" testCaseName="LifecycleManager_CloseApp_Empty_AppId_ERROR_CloseReason" desc="Verify closeApp with empty appId and ERROR closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Empty_AppId_ERROR" method="Close_App">
             <params>
@@ -399,8 +393,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 15 -->
-    <testCase testCaseId="LCM_15" testCaseName="CloseApp_Empty_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with empty appId and KILL_AND_RUN closeReason">
+    <!-- TestCase 13 -->
+    <testCase testCaseId="LCM_13" testCaseName="LifecycleManager_CloseApp_Empty_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with empty appId and KILL_AND_RUN closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Empty_AppId_KILL_AND_RUN" method="Close_App">
             <params>
@@ -411,8 +405,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 16 -->
-    <testCase testCaseId="LCM_16" testCaseName="CloseApp_Empty_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with empty appId and KILL_AND_ACTIVATE closeReason">
+    <!-- TestCase 14 -->
+    <testCase testCaseId="LCM_14" testCaseName="LifecycleManager_CloseApp_Empty_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with empty appId and KILL_AND_ACTIVATE closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Empty_AppId_KILL_AND_ACTIVATE" method="Close_App">
             <params>
@@ -423,8 +417,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 17 -->
-    <testCase testCaseId="LCM_17" testCaseName="LifecycleManager_CloseApp_Empty_Params" desc="Verify closeApp with empty appId and empty closeReason.">
+    <!-- TestCase 15 -->
+    <testCase testCaseId="LCM_15" testCaseName="LifecycleManager_CloseApp_Empty_Params" desc="Verify closeApp with empty appId and empty closeReason.">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Empty_Params" method="Close_App">
             <params>
@@ -435,16 +429,16 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 18 -->
-    <testCase testCaseId="LCM_18" testCaseName="CloseApp_Without_Parameters" desc="Verify closeApp without any parameters">
+    <!-- TestCase 16 -->
+    <testCase testCaseId="LCM_16" testCaseName="LifecycleManager_CloseApp_Without_Parameters" desc="Verify closeApp without any parameters">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_No_Params" method="Close_App">
             <resultGeneration useMethodTag="appmanager_negative_scenario_validation" expectedValues="ERROR_GENERAL"/>
         </testStep>
     </testCase>
 
-    <!-- TestCase 19 -->
-    <testCase testCaseId="LCM_19" testCaseName="CloseApp_Invalid_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with invalid appId and USER_EXIT closeReason">
+    <!-- TestCase 17 -->
+    <testCase testCaseId="LCM_17" testCaseName="LifecycleManager_CloseApp_Invalid_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with invalid appId and USER_EXIT closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Invalid_AppId" method="Close_App">
             <params>
@@ -455,8 +449,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 20 -->
-    <testCase testCaseId="LCM_20" testCaseName="CloseApp_Invalid_AppId_ERROR_CloseReason" desc="Verify closeApp with invalid appId and ERROR closeReason">
+    <!-- TestCase 18 -->
+    <testCase testCaseId="LCM_18" testCaseName="LifecycleManager_CloseApp_Invalid_AppId_ERROR_CloseReason" desc="Verify closeApp with invalid appId and ERROR closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Invalid_AppId_ERROR" method="Close_App">
             <params>
@@ -467,8 +461,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 21 -->
-    <testCase testCaseId="LCM_21" testCaseName="CloseApp_Invalid_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with invalid appId and KILL_AND_RUN closeReason">
+    <!-- TestCase 19 -->
+    <testCase testCaseId="LCM_19" testCaseName="LifecycleManager_CloseApp_Invalid_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with invalid appId and KILL_AND_RUN closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Invalid_AppId_KILL_AND_RUN" method="Close_App">
             <params>
@@ -479,8 +473,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 22 -->
-    <testCase testCaseId="LCM_22" testCaseName="CloseApp_Invalid_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with invalid appId and KILL_AND_ACTIVATE closeReason">
+    <!-- TestCase 20 -->
+    <testCase testCaseId="LCM_20" testCaseName="LifecycleManager_CloseApp_Invalid_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with invalid appId and KILL_AND_ACTIVATE closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Invalid_AppId_KILL_AND_ACTIVATE" method="Close_App">
             <params>
@@ -491,8 +485,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 23 -->
-    <testCase testCaseId="LCM_23" testCaseName="CloseApp_Numeric_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with numeric value for appId and USER_EXIT closeReason">
+    <!-- TestCase 21 -->
+    <testCase testCaseId="LCM_21" testCaseName="LifecycleManager_CloseApp_Numeric_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with numeric value for appId and USER_EXIT closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Numeric_AppId" method="Numeric_AppId_Close_App">
             <params>
@@ -503,8 +497,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 24 -->
-    <testCase testCaseId="LCM_24" testCaseName="CloseApp_Numeric_AppId_ERROR_CloseReason" desc="Verify closeApp with numeric value for appId and ERROR closeReason">
+    <!-- TestCase 22 -->
+    <testCase testCaseId="LCM_22" testCaseName="LifecycleManager_CloseApp_Numeric_AppId_ERROR_CloseReason" desc="Verify closeApp with numeric value for appId and ERROR closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Numeric_AppId_ERROR" method="Numeric_AppId_Close_App">
             <params>
@@ -515,8 +509,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 25 -->
-    <testCase testCaseId="LCM_25" testCaseName="CloseApp_Numeric_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with numeric value for appId and KILL_AND_RUN closeReason">
+    <!-- TestCase 23 -->
+    <testCase testCaseId="LCM_23" testCaseName="LifecycleManager_CloseApp_Numeric_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with numeric value for appId and KILL_AND_RUN closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Numeric_AppId_KILL_AND_RUN" method="Numeric_AppId_Close_App">
             <params>
@@ -527,8 +521,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 26 -->
-    <testCase testCaseId="LCM_26" testCaseName="CloseApp_Numeric_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with numeric value for appId and KILL_AND_ACTIVATE closeReason">
+    <!-- TestCase 24 -->
+    <testCase testCaseId="LCM_24" testCaseName="LifecycleManager_CloseApp_Numeric_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with numeric value for appId and KILL_AND_ACTIVATE closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Numeric_AppId_KILL_AND_ACTIVATE" method="Numeric_AppId_Close_App">
             <params>
@@ -539,8 +533,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 27 -->
-    <testCase testCaseId="LCM_27" testCaseName="CloseApp_Special_Char_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with special character string as appId and USER_EXIT closeReason">
+    <!-- TestCase 25 -->
+    <testCase testCaseId="LCM_25" testCaseName="LifecycleManager_CloseApp_Special_Char_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with special character string as appId and USER_EXIT closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Special_Char_AppId" method="Close_App">
             <params>
@@ -551,8 +545,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 28 -->
-    <testCase testCaseId="LCM_28" testCaseName="CloseApp_Special_Char_AppId_ERROR_CloseReason" desc="Verify closeApp with special character string as appId and ERROR closeReason">
+    <!-- TestCase 26 -->
+    <testCase testCaseId="LCM_26" testCaseName="LifecycleManager_CloseApp_Special_Char_AppId_ERROR_CloseReason" desc="Verify closeApp with special character string as appId and ERROR closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Special_Char_AppId_ERROR" method="Close_App">
             <params>
@@ -563,8 +557,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 29 -->
-    <testCase testCaseId="LCM_29" testCaseName="CloseApp_Special_Char_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with special character string as appId and KILL_AND_RUN closeReason">
+    <!-- TestCase 27 -->
+    <testCase testCaseId="LCM_27" testCaseName="LifecycleManager_CloseApp_Special_Char_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with special character string as appId and KILL_AND_RUN closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Special_Char_AppId_KILL_AND_RUN" method="Close_App">
             <params>
@@ -575,8 +569,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 30 -->
-    <testCase testCaseId="LCM_30" testCaseName="CloseApp_Special_Char_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with special character string as appId and KILL_AND_ACTIVATE closeReason">
+    <!-- TestCase 28 -->
+    <testCase testCaseId="LCM_28" testCaseName="LifecycleManager_CloseApp_Special_Char_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with special character string as appId and KILL_AND_ACTIVATE closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Special_Char_AppId_KILL_AND_ACTIVATE" method="Close_App">
             <params>
@@ -587,8 +581,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 31 -->
-    <testCase testCaseId="LCM_31" testCaseName="CloseApp_Boolean_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with boolean value for appId and USER_EXIT closeReason">
+    <!-- TestCase 29 -->
+    <testCase testCaseId="LCM_29" testCaseName="LifecycleManager_CloseApp_Boolean_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with boolean value for appId and USER_EXIT closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Boolean_AppId" method="Boolean_AppId_Close_App">
             <params>
@@ -599,8 +593,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 32 -->
-    <testCase testCaseId="LCM_32" testCaseName="CloseApp_Boolean_AppId_ERROR_CloseReason" desc="Verify closeApp with boolean value for appId and ERROR closeReason">
+    <!-- TestCase 30 -->
+    <testCase testCaseId="LCM_30" testCaseName="LifecycleManager_CloseApp_Boolean_AppId_ERROR_CloseReason" desc="Verify closeApp with boolean value for appId and ERROR closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Boolean_AppId_ERROR" method="Boolean_AppId_Close_App">
             <params>
@@ -611,8 +605,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 33 -->
-    <testCase testCaseId="LCM_33" testCaseName="CloseApp_Boolean_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with boolean value for appId and KILL_AND_RUN closeReason">
+    <!-- TestCase 31 -->
+    <testCase testCaseId="LCM_31" testCaseName="LifecycleManager_CloseApp_Boolean_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with boolean value for appId and KILL_AND_RUN closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Boolean_AppId_KILL_AND_RUN" method="Boolean_AppId_Close_App">
             <params>
@@ -623,8 +617,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 34 -->
-    <testCase testCaseId="LCM_34" testCaseName="CloseApp_Boolean_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with boolean value for appId and KILL_AND_ACTIVATE closeReason">
+    <!-- TestCase 32 -->
+    <testCase testCaseId="LCM_32" testCaseName="LifecycleManager_CloseApp_Boolean_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with boolean value for appId and KILL_AND_ACTIVATE closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Boolean_AppId_KILL_AND_ACTIVATE" method="Boolean_AppId_Close_App">
             <params>
@@ -635,8 +629,8 @@
         </testStep>
     </testCase>
 
-        <!-- TestCase 35 -->
-    <testCase testCaseId="LCM_35" testCaseName="CloseApp_Long_String_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with very long string as appId and USER_EXIT closeReason">
+        <!-- TestCase 33 -->
+    <testCase testCaseId="LCM_33" testCaseName="LifecycleManager_CloseApp_Long_String_AppId_USER_EXIT_CloseReason" desc="Verify closeApp with very long string as appId and USER_EXIT closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Long_String_AppId" method="Close_App">
             <params>
@@ -647,8 +641,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 36 -->
-    <testCase testCaseId="LCM_36" testCaseName="CloseApp_Long_String_AppId_ERROR_CloseReason" desc="Verify closeApp with very long string as appId and ERROR closeReason">
+    <!-- TestCase 34 -->
+    <testCase testCaseId="LCM_34" testCaseName="LifecycleManager_CloseApp_Long_String_AppId_ERROR_CloseReason" desc="Verify closeApp with very long string as appId and ERROR closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Long_String_AppId_ERROR" method="Close_App">
             <params>
@@ -659,8 +653,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 37 -->
-    <testCase testCaseId="LCM_37" testCaseName="CloseApp_Long_String_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with very long string as appId and KILL_AND_RUN closeReason">
+    <!-- TestCase 35 -->
+    <testCase testCaseId="LCM_35" testCaseName="LifecycleManager_CloseApp_Long_String_AppId_KILL_AND_RUN_CloseReason" desc="Verify closeApp with very long string as appId and KILL_AND_RUN closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Long_String_AppId_KILL_AND_RUN" method="Close_App">
             <params>
@@ -671,8 +665,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 38 -->
-    <testCase testCaseId="LCM_38" testCaseName="CloseApp_Long_String_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with very long string as appId and KILL_AND_ACTIVATE closeReason">
+    <!-- TestCase 36 -->
+    <testCase testCaseId="LCM_36" testCaseName="LifecycleManager_CloseApp_Long_String_AppId_KILL_AND_ACTIVATE_CloseReason" desc="Verify closeApp with very long string as appId and KILL_AND_ACTIVATE closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Long_String_AppId_KILL_AND_ACTIVATE" method="Close_App">
             <params>
@@ -683,8 +677,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 39 -->
-    <testCase testCaseId="LCM_39" testCaseName="CloseApp_Valid_AppId_Numeric_CloseReason" desc="Verify closeApp with valid appId and numeric value for closeReason">
+    <!-- TestCase 37 -->
+    <testCase testCaseId="LCM_37" testCaseName="LifecycleManager_CloseApp_Valid_AppId_Numeric_CloseReason" desc="Verify closeApp with valid appId and numeric value for closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Numeric_CloseReason" method="Numeric_CloseReason_Close_App">
             <params>
@@ -695,8 +689,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 40 -->
-    <testCase testCaseId="LCM_40" testCaseName="CloseApp_Valid_AppId_Special_Char_CloseReason" desc="Verify closeApp with valid appId and special character string as closeReason">
+    <!-- TestCase 38 -->
+    <testCase testCaseId="LCM_38" testCaseName="LifecycleManager_CloseApp_Valid_AppId_Special_Char_CloseReason" desc="Verify closeApp with valid appId and special character string as closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Special_Char_CloseReason" method="Close_App">
             <params>
@@ -707,8 +701,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 41 -->
-    <testCase testCaseId="LCM_41" testCaseName="CloseApp_Valid_AppId_Boolean_CloseReason" desc="Verify closeApp with valid appId and boolean value for closeReason">
+    <!-- TestCase 39 -->
+    <testCase testCaseId="LCM_39" testCaseName="LifecycleManager_CloseApp_Valid_AppId_Boolean_CloseReason" desc="Verify closeApp with valid appId and boolean value for closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Boolean_CloseReason" method="Boolean_CloseReason_Close_App">
             <params>
@@ -719,8 +713,8 @@
         </testStep>
     </testCase>
 
-    <!-- TestCase 42 -->
-    <testCase testCaseId="LCM_42" testCaseName="CloseApp_Valid_AppId_Long_String_CloseReason" desc="Verify closeApp with valid appId and very long string as closeReason">
+    <!-- TestCase 40 -->
+    <testCase testCaseId="LCM_40" testCaseName="LifecycleManager_CloseApp_Valid_AppId_Long_String_CloseReason" desc="Verify closeApp with valid appId and very long string as closeReason">
         <testCaseInfo testCaseType="direct"/>
         <testStep testStepId="1" name="Close_App_Long_String_CloseReason" method="Close_App">
             <params>
@@ -734,29 +728,29 @@
     <pluginPostRequisite>
         <!-- PluginPostRequisite 1 -->
         <postrequisite requisiteId="1" requisiteName="Uninstall_Package">
-            <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true">
+            <testStep testStepId="1" name="Check_Loaded_Apps" method="Get_Loaded_Apps" pluginName="AppManager" saveResult="true" delay="3">
                 <resultGeneration useMethodTag="appmanager_check_loaded_apps">
                     <arguments value="check_loaded_app_name" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </resultGeneration>
             </testStep>
             <testStep testStepId="2" name="Terminate_App_Valid_Param" method="Terminate_App" pluginName="AppManager" delay="3">
-                <conditionalExecution enable="true" Id="1" useMethodTag="packagemanager_check_app_status"/>
+                <conditionalExecution enable="true" Id="1" useMethodTag="app_packagemanager_check_app_status"/>
                 <params>
                     <param tag="appId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </params>
                 <resultGeneration useMethodTag="appmanager_null_result_validation"/>
             </testStep>
-            <testStep testStepId="3" name="Check_Package_Info" method="List_Package_Info" pluginName="PackageManager" saveResult="true">
-                <resultGeneration useMethodTag="packagemanager_list_packages">
+            <testStep testStepId="3" name="Check_Package_Info" method="List_Package_Info" pluginName="AppPackageManager" saveResult="true">
+                <resultGeneration useMethodTag="app_packagemanager_list_packages">
                     <arguments value="exceptional_cases" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </resultGeneration>
             </testStep>
-            <testStep testStepId="4" name="Uninstall_Package" method="Uninstall_Package" pluginName="PackageManager" delay="3">
-                <conditionalExecution enable="true" Id="3" useMethodTag="packagemanager_check_app_status"/>
+            <testStep testStepId="4" name="Uninstall_Package" method="Uninstall_Package" pluginName="AppPackageManager" delay="3">
+                <conditionalExecution enable="true" Id="3" useMethodTag="app_packagemanager_check_app_status"/>
                 <params>
                     <param tag="packageId" useConfigFile="true" key="PACKAGEMANAGER_APPLICATION_NAME"/>
                 </params>
-                <resultGeneration useMethodTag="packagemanager_null_result_validation" arguments="empty_result_validation"/>
+                <resultGeneration useMethodTag="app_packagemanager_null_result_validation" arguments="empty_result_validation"/>
             </testStep>
         </postrequisite>
     </pluginPostRequisite>

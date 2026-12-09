@@ -115,7 +115,7 @@ if "SUCCESS" in result.upper():
     #Set Custom List of TestCases
     testCaseList = rmfAudioCapture_L1_List
     #Set basepath of test
-    basePath = VTS_Binary_basePath + rmfAudioCapture_basePath
+    basePath =  rmfAudioCapture_basePath
 
     #Configuring plugin name
     words = module.split()
@@ -131,7 +131,7 @@ if "SUCCESS" in result.upper():
             print("####################################################################################")
 
             binaryPath = "cd " + basePath + " ; ./" + binaryName 
-            executionSummary = runTest(binaryPath, module, plugin_name, testList, testCaseList)
+            executionSummary = runTest(binaryPath, module, plugin_name, testList, testCaseList, binaryConfig=binaryConfig)
     
             executePostRequisites()
 
