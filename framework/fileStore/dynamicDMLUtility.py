@@ -47,36 +47,59 @@ import tdkbDmlModuleList
 # Return Value: None
 
 def get_full_dm_list(key_in_json_initial, number_of_entries, DML_name, loop_number, config, dm_list, source = ""):
-    # Index variable to keep track of the last object name
     loop_number = loop_number + 1
+
+    if number_of_entries is None or not str(number_of_entries).isdigit():
+        print(f"Invalid NumberOfEntries value for {key_in_json_initial}: {number_of_entries}")
+        return
+
+    if loop_number >= len(DML_name):
+        return
+
     if source == "":
         for i in range(1, int(number_of_entries) + 1):
             key_in_json = key_in_json_initial + "." + str(i) + "." + DML_name[loop_number]
+
+            if loop_number == len(DML_name) - 1:
+                dm_list.append(key_in_json)
+                continue
+
             number_of_entries_key = f"{key_in_json}NumberOfEntries"
             pair_value = number_of_entries_key.split(".")[-1]
+
             try:
                 if number_of_entries_key in config:
-                    number_of_entries = config[number_of_entries_key].get(pair_value)
-                    get_full_dm_list(key_in_json, number_of_entries, DML_name, loop_number, config, dm_list)
+                    nested_entries = config[number_of_entries_key].get(pair_value)
+
+                    if nested_entries is not None and str(nested_entries).isdigit():
+                        get_full_dm_list(key_in_json, nested_entries, DML_name, loop_number, config, dm_list)
+                    else:
+                        print(f"Invalid NumberOfEntries value for {number_of_entries_key}: {nested_entries}")
                 else:
-                    # Append to the list of DMs
-                    dm_list.append(key_in_json)
+                    print(f"NumberOfEntries key not found for nested table: {number_of_entries_key}")
             except Exception as e:
                 print("ERROR: ",e)
 
     elif source == "source_file":
         for i in range(1, int(number_of_entries) + 1):
-            key_in_json = key_in_json_initial +  str(i) + "." + DML_name[loop_number]
+            key_in_json = key_in_json_initial + str(i) + "." + DML_name[loop_number]
+
+            if loop_number == len(DML_name) - 1:
+                dm_list.append(key_in_json)
+                continue
+
             number_of_entries_key = key_in_json + ".{i}."
-            pair_value = "NumberOfEntries"
+
             try:
                 if number_of_entries_key in config:
-                    number_of_entries = config[number_of_entries_key].get(pair_value)
-                    key_in_json = key_in_json + "."
-                    get_full_dm_list(key_in_json, number_of_entries, DML_name, loop_number, config, dm_list, source)
+                    nested_entries = config[number_of_entries_key].get("NumberOfEntries")
+
+                    if nested_entries is not None and str(nested_entries).isdigit():
+                        get_full_dm_list(key_in_json + ".", nested_entries, DML_name, loop_number, config, dm_list, source)
+                    else:
+                        print(f"Invalid NumberOfEntries value for {number_of_entries_key}: {nested_entries}")
                 else:
-                    # Append to the list of DMs
-                    dm_list.append(key_in_json)
+                    print(f"Table entry not found for nested source table: {number_of_entries_key}")
             except Exception as e:
                 print("ERROR: ",e)
 
@@ -135,6 +158,21 @@ def get_NumberOfEntries(path, json_config_filename):
             key_in_json = key_in_json + "."
             get_full_dm_list(key_in_json, number_of_entries, DML_name, loop_number, config, dm_list, sourceFileTable)
 
+    #Remove the table instances that need to be skipped, also add an additional instance to even out
+    #Used for handling SSID and AccessPoint indices
+    if config[number_of_entries_key].get("skipTableInstances") is not None:
+        instanceToSkip = config[number_of_entries_key].get("skipTableInstances")
+        instanceToAdd = str(int(number_of_entries) + 1)
+        #Match string
+        stringToMatch = "." + instanceToSkip[0] + "."
+        stringToReplace = "." + instanceToAdd + "."
+
+        for dm in dm_list:
+            if stringToMatch in dm:
+                replacedDM = re.sub(stringToMatch, stringToReplace, dm)
+                dm_list.remove(dm)
+                dm_list.append(replacedDM)
+
     return dm_list
 
 # create_xml_tags_from_json
@@ -163,6 +201,9 @@ def create_xml_tags_from_json(new_parameter, name, json_config_filename):
                     elif isinstance(values, list):
                         value = ", ".join(values)
 
+                    else:
+                        value = values
+
                     if value:
                         new_tag.text = value
 
@@ -178,6 +219,17 @@ def create_xml_tags_from_json(new_parameter, name, json_config_filename):
                             comment = ET.Comment("expected value of the param")
                         elif tag == "persistentSet":
                             comment = ET.Comment("whether set value will be retained and set should be followed by a get or not")
+                        elif tag == "skipGet":
+                            comment = ET.Comment("skip get operation for this parameter")
+                        elif tag == "onlyGetInstances":
+                            stringToMatch = "." + value + "."
+                            if stringToMatch not in name:
+                                new_tag = ET.Element("skipGet")
+                                comment = ET.Comment("skip get operation for this parameter")
+                                value = "yes"
+                            else:
+                                comment = "None"
+
                         else:
                             comment = "None"
 
@@ -427,56 +479,63 @@ def query_param(parameter_Name, tr181Obj, rbusObj, config, compName, source = ""
 #               on run-time resolution of the tables
 
 def get_param_and_query(config, tr181Obj, rbusObj, compName):
-
     dict_to_append = config.copy()
 
-    # Search for keys containing 'NumberOfEntries'
+    # First resolve top-level NumberOfEntries parameters
     for key, _ in config.items():
-        if "NumberOfEntries" in key:
-            if "{i}" in key:
-                dm_names =key.split(".{i}.")
-                key_in_json = dm_names[0] + "NumberOfEntries"
-                pair_value = key_in_json.split(".")[-1]
-                dm_initial = dm_names[0]
-                dm_list = []
-                loop_number = 0
-                # Get the key value
-                try:
-                    if key_in_json in config:
-                        entry_value = config[key_in_json].get(pair_value)
-                        if entry_value is None:
-                            print(f"The value is missing from the JSON data for '{key_in_json}'. Unable to get i_value")
-                        else:
-                            get_all_dms(dm_initial, entry_value, dm_names, loop_number, dict_to_append, dm_list)
-                            for dm in dm_list:
-                                query_param(dm, tr181Obj, rbusObj, dict_to_append, compName)
-                except ValueError:
-                    print(f"The value for the key: {key_in_json} is empty or None. Unable to get i_value")
-            else:
-                query_param(key, tr181Obj, rbusObj, dict_to_append, compName)
+        if "NumberOfEntries" in key and "{i}" not in key:
+            query_param(key, tr181Obj, rbusObj, dict_to_append, compName)
 
-        # Tables added via source files will end with .{i}.
-        elif key.endswith(".{i}."):
+    # Resolve nested NumberOfEntries parameters after parent table counts are available
+    nested_keys = [key for key in config if "NumberOfEntries" in key and "{i}" in key]
+    nested_keys.sort(key=lambda key: key.count("{i}"))
+
+    for key in nested_keys:
+        dm_names = key.split(".{i}.")
+        key_in_json = dm_names[0] + "NumberOfEntries"
+        pair_value = key_in_json.split(".")[-1]
+        dm_initial = dm_names[0]
+        dm_list = []
+        loop_number = 0
+
+        try:
+            if key_in_json in dict_to_append:
+                entry_value = dict_to_append[key_in_json].get(pair_value)
+
+                if entry_value is not None and str(entry_value).isdigit():
+                    get_all_dms(dm_initial, entry_value, dm_names, loop_number, dict_to_append, dm_list)
+
+                    for dm in dm_list:
+                        query_param(dm, tr181Obj, rbusObj, dict_to_append, compName)
+                else:
+                    print(f"The value of {key_in_json} is empty or invalid. Unable to resolve {key}")
+            else:
+                print(f"{key_in_json} is not available in config. Unable to resolve {key}")
+        except Exception as e:
+            print(f"Unable to resolve nested table {key}: {e}")
+
+    # Resolve tables whose row count is obtained using rbusTable_getRowNames
+    for key, _ in config.items():
+        if key.endswith(".{i}."):
             dm_names = key.split(".{i}.")
             key_in_json = dm_names[0] + ".{i}."
             dm_initial = dm_names[0] + "."
-            loop_number = 0
             dm_list = []
+            loop_number = 0
+
             try:
-                entry_value = config[key_in_json].get("NumberOfEntries")
-                if entry_value is None:
-                    print(f"The value is missing from the JSON data for '{key_in_json}'. Unable to get i_value")
-                else:
-                    # Ensure that entry_value has been populated for the table
-                    if entry_value.isdigit():
+                if key_in_json in dict_to_append:
+                    entry_value = dict_to_append[key_in_json].get("NumberOfEntries")
+
+                    if entry_value is not None and str(entry_value).isdigit():
                         get_all_dms(dm_initial, entry_value, dm_names, loop_number, dict_to_append, dm_list, "source_file")
+
                         for dm in dm_list:
                             query_param(dm, tr181Obj, rbusObj, dict_to_append, compName, "source_file")
-                    # Else populate the entry value
                     else:
                         query_param(dm_initial, tr181Obj, rbusObj, dict_to_append, compName, "source_file")
-            except ValueError:
-                print(f"The value for the key: {key_in_json} is empty or None. Unable to get i_value")
+            except Exception as e:
+                print(f"Unable to resolve source table {key}: {e}")
 
     return dict_to_append
 
@@ -503,7 +562,8 @@ def update_config(DML_name, DML_value, config, compName, source = ""):
                 # Update the Number Of Entries as 0
                 DML_value = "0"
             else:
-                config[key]["ifTestTable"] = "True"
+                if config[key].get("ifTestTable") != "False":
+                    config[key]["ifTestTable"] = "True"
 
             if source == "":
                 json_pair = DML_name.split('.')[-1]
@@ -687,7 +747,6 @@ def process_config_file(config_file_path, temp_component_name, rbusobj, temp_con
             flags = values.get("flags", [""])
             if flags == [""] or not any(flags):
                 secondary_config[key] = values
-
             else:
                 tdkTestObj = rbusobj.createTestStep("RBUS_GetElementInfo")
                 tdkTestObj.addParameter("pathName",key)
@@ -1206,7 +1265,26 @@ def performPreReq(tr181Obj, rbusobj, path_to_runtime_config):
             parameter_names = get_NumberOfEntries(DML_param, secondary_config_name)
             if parameter_names:
                 for parameter_name in parameter_names:
-                    temp_config[parameter_name] = values.copy()
+                    if values.get("skipSetInstances") is not None:
+                        matchFound = False
+                        for instance in values.get("skipSetInstances"):
+                            stringToMatch = "." + instance + "."
+                            if stringToMatch in parameter_name:
+                                matchFound = True
+                                break
+                        if not matchFound:
+                            temp_config[parameter_name] = values.copy()
+                    elif values.get("skipGetInstances") is not None:
+                        matchFound = False
+                        for instance in values.get("skipGetInstances"):
+                            stringToMatch = "." + instance + "."
+                            if stringToMatch in parameter_name:
+                                matchFound = True
+                                break
+                        if not matchFound:
+                            temp_config[parameter_name] = values.copy()
+                    else:
+                        temp_config[parameter_name] = values.copy()
 
     with open(temp_config_name, 'w') as file:
         file.write(format_json(temp_config))
