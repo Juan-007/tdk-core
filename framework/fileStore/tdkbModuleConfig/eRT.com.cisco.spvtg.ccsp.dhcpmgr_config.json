@@ -61,7 +61,8 @@
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["Stateful","Stateless"],
-        "flags": ["ifdef DHCPV6_SERVER_SUPPORT"]
+        "flags": ["ifdef DHCPV6_SERVER_SUPPORT"],
+	"Set_type": "L2"
     },
     "Device.DHCPv6.Server.PoolNumberOfEntries": {
         "type": ["unsignedInt"],

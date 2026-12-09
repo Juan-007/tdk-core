@@ -257,7 +257,8 @@
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["[1:]"],
-        "flags": ["ifdef DHCPV4_SERVER_SUPPORT"]
+        "flags": ["ifdef DHCPV4_SERVER_SUPPORT"],
+	"Set_type": "L2"
     },
     "Device.DHCPv4.Server.Pool.{i}.Interface": {
         "type": ["string(256)"],
@@ -289,7 +290,8 @@
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["Exact","Prefix","Suffix","Substring"],
-        "flags": ["ifdef DHCPV4_SERVER_SUPPORT"]
+        "flags": ["ifdef DHCPV4_SERVER_SUPPORT"],
+	"Set_type": "L2"
     },
     "Device.DHCPv4.Server.Pool.{i}.ClientID": {
         "type": ["string"],
@@ -417,7 +419,8 @@
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["[-1:]"],
-        "flags": ["ifdef DHCPV4_SERVER_SUPPORT"]
+        "flags": ["ifdef DHCPV4_SERVER_SUPPORT"],
+	"Set_type": "L2"
     },
     "Device.DHCPv4.Server.Pool.{i}.StaticAddressNumberOfEntries": {
         "StaticAddressNumberOfEntries": "",
@@ -735,7 +738,8 @@
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["[-1:]"],
-        "flags": [""]
+        "flags": [""],
+	"Set_type": "L2"
     },
     "Device.DHCPv6.Client.{i}.SuggestedT2": {
         "type": ["int"],
@@ -743,7 +747,8 @@
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["[-1:]"],
-        "flags": [""]
+        "flags": [""],
+	"Set_type": "L2"
     },
     "Device.DHCPv6.Client.{i}.SupportedOptions": {
         "type": ["string"],
@@ -983,7 +988,8 @@
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["[1:]"],
-        "flags": ["ifdef DHCPV6_SERVER_SUPPORT"]
+        "flags": ["ifdef DHCPV6_SERVER_SUPPORT"],
+	"Set_type": "L2"
     },
     "Device.DHCPv6.Server.Pool.{i}.Interface": {
         "type": ["string(256)"],
@@ -1135,7 +1141,8 @@
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["[:64]"],
-        "flags": ["ifdef DHCPV6_SERVER_SUPPORT"]
+        "flags": ["ifdef DHCPV6_SERVER_SUPPORT"],
+	"Set_type": "L2"
     },
     "Device.DHCPv6.Server.Pool.{i}.X_RDKCENTRAL-COM_DNSServersEnabled": {
         "type": ["boolean"],
@@ -1296,7 +1303,8 @@
         "persistentSet": [""],
         "defaultValue": [""],
         "expectedValues": ["[0:65535]"],
-        "flags": ["ifdef DHCPV6_SERVER_SUPPORT"]
+        "flags": ["ifdef DHCPV6_SERVER_SUPPORT"],
+	"Set_type": "L2"
     },
     "Device.DHCPv6.Server.Pool.{i}.Option.{i}.Value": {
         "type": ["string"],
